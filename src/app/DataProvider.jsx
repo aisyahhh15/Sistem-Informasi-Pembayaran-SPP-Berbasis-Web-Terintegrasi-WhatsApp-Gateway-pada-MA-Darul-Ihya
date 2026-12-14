@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { DEMO_PERIOD, INITIAL_DATA, PAYMENT_METHODS } from '../data';
+import { DEMO_PERIOD, INITIAL_DATA, PAYMENT_METHODS, RAPEL_DEMO_STUDENTS } from '../data';
 import { getInvoiceBalance, getInvoicePaidAmount } from '../utils/formatters';
 import { applyRapelPayments } from '../utils/rapelPayments';
+import { createRapelInvoices } from '../utils/createRapelInvoices';
 
 const DataContext = createContext(null);
 const makeId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -39,6 +40,12 @@ function includeDemoThreeMonthArrears(data) {
     ],
     invoices,
   };
+}
+
+function includeRapelDemoStudents(data) {
+  const knownIds = new Set(data.students.map((student) => student.id));
+  const missingStudents = RAPEL_DEMO_STUDENTS.filter((student) => !knownIds.has(student.id));
+  return missingStudents.length ? { ...data, students: [...data.students, ...missingStudents] } : data;
 }
 
 function loadAccounts() {
@@ -145,7 +152,7 @@ function loadAdminProfile() {
 }
 
 export function DataProvider({ children }) {
-  const [data, setData] = useState(() => includeDemoThreeMonthArrears(loadSavedData() || structuredClone(INITIAL_DATA)));
+  const [data, setData] = useState(() => includeRapelDemoStudents(includeDemoThreeMonthArrears(loadSavedData() || structuredClone(INITIAL_DATA))));
   const [accounts, setAccounts] = useState(loadAccounts);
   const [adminProfile, setAdminProfile] = useState(loadAdminProfile);
   const dataRef = useRef(data);
@@ -245,6 +252,15 @@ export function DataProvider({ children }) {
         setData(nextData);
       }
       return { created: invoices.length, missingTariff };
+    },
+    addRapelInvoices({ studentId, periods }) {
+      const current = dataRef.current;
+      const result = createRapelInvoices(current, { studentId, periods, makeId });
+      if (result.data !== current) {
+        dataRef.current = result.data;
+        setData(result.data);
+      }
+      return result;
     },
     recordPayment({ invoiceId, amount, date, method = 'Tunai' }) {
       const current = dataRef.current;

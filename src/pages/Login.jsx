@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  BadgeCheck, BookOpenCheck, CheckCircle2, Eye, EyeOff,
+  BadgeCheck, CheckCircle2, Eye, EyeOff,
   GraduationCap, Landmark, LockKeyhole, LogIn, MessageCircle, ReceiptText,
   ShieldCheck, UserRound,
 } from 'lucide-react';
@@ -16,7 +16,7 @@ const roles = [
 
 export default function Login({ onLogin }) {
   const navigate = useNavigate();
-  const { accounts, data } = useData();
+  const { accounts } = useData();
   const [error, setError] = useState('');
   const [selectedRole, setSelectedRole] = useState('admin');
   const [showPassword, setShowPassword] = useState(false);
@@ -33,7 +33,7 @@ export default function Login({ onLogin }) {
     );
 
     if (!account) {
-      setError('Periksa kembali akun demo dan peran yang dipilih.');
+      setError('Periksa kembali username, kata sandi, dan peran yang dipilih.');
       return;
     }
 
@@ -41,11 +41,6 @@ export default function Login({ onLogin }) {
     onLogin({ id: account.id, username: account.username, name: account.name, role: account.role });
     navigate('/');
   };
-
-  const demoAccounts = roles.map((role) => ({
-    ...role,
-    account: accounts.find((item) => item.role === role.id),
-  })).filter(({ account }) => account);
 
   return (
     <main className="login-page">
@@ -60,7 +55,7 @@ export default function Login({ onLogin }) {
               <p>Madrasah Aliyah Darul Ihya</p>
             </div>
           </header>
-          <div className="login-period"><span className="login-status-dot" />Periode demo · Oktober 2026</div>
+          <div className="login-period"><span className="login-status-dot" />Portal administrasi MA Darul Ihya</div>
 
           <div className="login-intro">
             <div className="login-trust-label"><ShieldCheck size={16} />Amanah &amp; Akuntabel</div>
@@ -71,7 +66,7 @@ export default function Login({ onLogin }) {
           <div className="login-feature-grid">
             <div className="login-feature-card">
               <span className="login-feature-icon"><MessageCircle size={20} /></span>
-              <div><strong>Notifikasi WhatsApp</strong><span>Alur pesan dalam simulasi</span></div>
+              <div><strong>Notifikasi WhatsApp</strong><span>Pengingat pembayaran siswa</span></div>
             </div>
             <div className="login-feature-card">
               <span className="login-feature-icon"><ReceiptText size={20} /></span>
@@ -81,19 +76,19 @@ export default function Login({ onLogin }) {
 
           <div className="login-story-note">
             <div className="login-grade-mark" aria-hidden="true"><span>X</span><span>XI</span><span>XII</span></div>
-            <div><strong>{data.students.length} siswa demo</strong><span>Data fiktif untuk pratinjau sistem</span></div>
+            <div><strong>Administrasi keuangan</strong><span>Pembayaran SPP MA Darul Ihya</span></div>
           </div>
         </div>
         <footer className="login-story-footer">
           <span>© 2026 MA Darul Ihya</span>
-          <span><CheckCircle2 size={15} />Portal administrasi · Mode demo</span>
+          <span><CheckCircle2 size={15} />Portal administrasi MA Darul Ihya</span>
         </footer>
       </section>
 
       <section className="login-access" aria-labelledby="login-heading">
         <div className="login-access-inner">
           <header className="login-access-heading">
-            <div className="login-access-label"><LockKeyhole size={15} />Akses demo</div>
+            <div className="login-access-label"><LockKeyhole size={15} />Portal administrasi</div>
             <h2 id="login-heading">Ahlan wa Sahlan</h2>
             <p>Masuk ke portal administrasi keuangan MA Darul Ihya.</p>
           </header>
@@ -147,20 +142,7 @@ export default function Login({ onLogin }) {
               <button className="login-submit-btn" type="submit">
                 <span>Masuk ke sistem</span><LogIn size={19} aria-hidden="true" />
               </button>
-              <p className="login-simulation-note"><ShieldCheck size={16} />Login dan pembatasan peran berjalan sebagai simulasi frontend.</p>
             </form>
-
-            <aside className="login-demo-credentials" aria-label="Kredensial akun demo">
-              <div className="login-demo-heading"><BookOpenCheck size={18} /><strong>Akun untuk mencoba</strong></div>
-              <div className="login-demo-list">
-                {demoAccounts.map(({ id, label, account }) => (
-                  <div className="login-demo-row" key={id}>
-                    <span>{label}</span><code>{account.username}</code><code>{account.password}</code>
-                  </div>
-                ))}
-              </div>
-              <p>Kredensial disimpan lokal di browser dan bukan untuk akun nyata.</p>
-            </aside>
           </div>
 
           <footer className="login-access-footer">

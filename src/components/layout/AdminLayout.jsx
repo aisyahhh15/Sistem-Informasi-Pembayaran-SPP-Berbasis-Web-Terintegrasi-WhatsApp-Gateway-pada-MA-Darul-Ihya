@@ -54,6 +54,7 @@ export default function AdminLayout({ onLogout, currentUser }) {
         <main className="page-container">
           <Outlet />
         </main>
+        <footer className="app-footer">© 2026 MA Darul Ihya. Hak Cipta Dilindungi.</footer>
       </div>
     </div>
   );

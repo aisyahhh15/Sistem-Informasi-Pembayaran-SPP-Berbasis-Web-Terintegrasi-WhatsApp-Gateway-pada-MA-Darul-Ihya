@@ -29,9 +29,9 @@ npm run preview
 ## Cakupan prototipe
 
 - Login demo Admin/TU, menu dan route sesuai role, konfirmasi logout, navigasi sidebar, dan layout responsif.
-- Seed 87 siswa fiktif, tiga tingkat kelas (X, XI, XII), dan 23 tenaga pendidik demo.
+- Seed 96 siswa fiktif, tiga tingkat kelas (X, XI, XII), dan 23 tenaga pendidik demo. Tiga siswa demo (Aisyah, Siti, Zahra) disediakan untuk mencoba alur rapel.
 - Dashboard, pencarian serta CRUD siswa, kelas, dan tarif SPP.
-- Pencatatan transaksi penuh atau sebagian dengan metode Tunai atau Transfer Bank; riwayat, pratinjau bukti, dan dialog cetak browser.
+- Pencatatan transaksi penuh atau sebagian dengan metode Tunai atau Transfer Bank; riwayat, pratinjau bukti, dan dialog cetak browser. Tab Rapel SPP di halaman Transaksi menambahkan beberapa tagihan untuk satu siswa dan memeriksa duplikasi periode.
 - Kuitansi mencantumkan terbilang, metode pembayaran, bendahara, dan tanggal cetak.
 - Rekap tunggakan dari sisa tagihan.
 - Template dan log WhatsApp berstatus **Simulasi**; aplikasi tidak mengirim pesan.

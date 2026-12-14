@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
-import Feedback from '../components/ui/Feedback';
+import { useToast, useToastFeedback } from '../components/ui/ToastProvider';
 import { useData } from '../app/DataProvider';
 import { formatDate, formatPeriod, formatRupiah } from '../utils/formatters';
 
@@ -13,14 +13,14 @@ const csvCell = (value) => {
 
 export default function Reports() {
   const { data } = useData();
+  const { notify } = useToast();
   const [period, setPeriod] = useState('all');
   const [schoolYear, setSchoolYear] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [classId, setClassId] = useState('all');
   const [studentId, setStudentId] = useState('all');
-  const [feedback, setFeedback] = useState('');
-  const [feedbackTone, setFeedbackTone] = useState('success');
+  const { feedback, setFeedback, feedbackTone, setFeedbackTone } = useToastFeedback();
   const studentById = useMemo(() => Object.fromEntries(data.students.map((student) => [student.id, student])), [data.students]);
   const classById = useMemo(() => Object.fromEntries(data.classes.map((klass) => [klass.id, klass.name])), [data.classes]);
   const invoiceById = useMemo(() => Object.fromEntries(data.invoices.map((invoice) => [invoice.id, invoice])), [data.invoices]);
@@ -77,7 +77,6 @@ export default function Reports() {
   return (
     <div className="report-page">
       <PageHeader title="Laporan Pembayaran SPP" description="Filter transaksi menurut rentang tanggal, bulan, tahun ajaran, dan kelas." />
-      <Feedback message={feedback} tone={feedbackTone} />
       <div className="page-toolbar report-filters">
         <select className="filter-control" aria-label="Filter periode laporan" value={period} onChange={(event) => setPeriod(event.target.value)}><option value="all">Semua periode</option>{periods.map((item) => <option value={item.key} key={item.key}>{formatPeriod(item.month, item.year)}</option>)}</select>
         <select className="filter-control" aria-label="Filter tahun ajaran" value={schoolYear} onChange={(event) => setSchoolYear(event.target.value)}><option value="all">Semua tahun ajaran</option>{schoolYears.map((year) => <option value={year} key={year}>{year}</option>)}</select>
@@ -85,7 +84,7 @@ export default function Reports() {
         <input className="filter-control" aria-label="Tanggal akhir" type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
         <select className="filter-control" aria-label="Filter kelas laporan" value={classId} onChange={(event) => { setClassId(event.target.value); setStudentId('all'); }}><option value="all">Semua kelas</option>{data.classes.map((klass) => <option value={klass.id} key={klass.id}>{klass.name}</option>)}</select>
         <select className="filter-control" aria-label="Filter siswa laporan" value={studentId} onChange={(event) => setStudentId(event.target.value)}><option value="all">Semua siswa</option>{availableStudents.map((student) => <option value={student.id} key={student.id}>{student.name}</option>)}</select>
-        <div className="report-actions"><button className="button button-secondary" type="button" onClick={() => window.print()} disabled={!filtered.length} title={!filtered.length ? 'Tidak ada baris untuk dicetak' : ''}><Printer size={16} /> Cetak</button><button className="button button-secondary" type="button" onClick={() => { setFeedbackTone('warning'); setFeedback('Ekspor Excel masih simulasi; belum menghasilkan file. Gunakan Unduh CSV untuk file data yang dapat dibuka di Excel.'); }} disabled={!filtered.length} title={!filtered.length ? 'Tidak ada baris untuk diekspor' : ''}>Excel (Simulasi)</button><button className="button button-secondary" type="button" onClick={() => { setFeedbackTone('warning'); setFeedback('Ekspor PDF masih simulasi; belum menghasilkan file. Gunakan Cetak untuk menyimpan sebagai PDF dari browser.'); }} disabled={!filtered.length} title={!filtered.length ? 'Tidak ada baris untuk diekspor' : ''}>PDF (Simulasi)</button><button className="button button-primary" type="button" onClick={downloadCsv} disabled={!filtered.length} title={!filtered.length ? 'Tidak ada baris untuk diunduh' : ''}><Download size={16} /> Unduh CSV</button></div>
+        <div className="report-actions"><button className="button button-secondary" type="button" onClick={() => { notify('Laporan siap dicetak. Dialog cetak browser akan dibuka.', 'info'); window.requestAnimationFrame(() => window.print()); }} disabled={!filtered.length} title={!filtered.length ? 'Tidak ada baris untuk dicetak' : ''}><Printer size={16} /> Cetak</button><button className="button button-secondary" type="button" onClick={() => { setFeedbackTone('warning'); setFeedback('Ekspor Excel belum tersedia. Gunakan Unduh CSV untuk file data yang dapat dibuka di Excel.'); }} disabled={!filtered.length} title={!filtered.length ? 'Tidak ada baris untuk diekspor' : ''}>Excel (Belum tersedia)</button><button className="button button-secondary" type="button" onClick={() => { setFeedbackTone('warning'); setFeedback('Ekspor PDF belum tersedia. Gunakan Cetak untuk menyimpan sebagai PDF dari browser.'); }} disabled={!filtered.length} title={!filtered.length ? 'Tidak ada baris untuk diekspor' : ''}>PDF (Belum tersedia)</button><button className="button button-primary" type="button" onClick={downloadCsv} disabled={!filtered.length} title={!filtered.length ? 'Tidak ada baris untuk diunduh' : ''}><Download size={16} /> Unduh CSV</button></div>
       </div>
 
       <section className="report-summary-grid" aria-label="Ringkasan laporan">

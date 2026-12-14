@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { KeyRound, Pencil, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { KeyRound, Pencil, Trash2, UserPlus, Users } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Feedback from '../components/ui/Feedback';
+import { useToastFeedback } from '../components/ui/ToastProvider';
 import { useData } from '../app/DataProvider';
 
 const emptyAccount = { name: '', username: '', password: '' };
@@ -11,7 +12,7 @@ export default function Settings() {
   const { accounts, adminProfile, updateDemoCredentials, updateAdminProfile, createTuAccount, updateTuAccount, deleteTuAccount } = useData();
   const adminAccount = accounts.find((account) => account.role === 'admin');
   const tuAccounts = useMemo(() => accounts.filter((account) => account.role === 'tu'), [accounts]);
-  const [feedback, setFeedback] = useState('');
+  const { feedback, setFeedback } = useToastFeedback();
   const [adminError, setAdminError] = useState('');
   const [accountError, setAccountError] = useState('');
   const [accountForm, setAccountForm] = useState(emptyAccount);
@@ -34,7 +35,7 @@ export default function Settings() {
     updateAdminProfile({ name, email, defaultPaymentMethod });
     event.currentTarget.elements.password.value = '';
     setAdminError('');
-    setFeedback('Profil dan akun Admin demo tersimpan di browser.');
+    setFeedback('Profil Admin berhasil diperbarui.');
   };
 
   const resetAccountForm = () => { setAccountForm(emptyAccount); setEditingId(null); setAccountError(''); };
@@ -67,18 +68,17 @@ export default function Settings() {
   const confirmDeleteAccount = () => {
     deleteTuAccount(pendingDelete.id);
     if (editingId === pendingDelete.id) resetAccountForm();
-    setFeedback(`Akun ${pendingDelete.username} berhasil dihapus dari data simulasi.`);
+    setFeedback(`Akun ${pendingDelete.username} berhasil dihapus.`);
     setPendingDelete(null);
   };
 
   return <div>
-    <PageHeader title="Pengaturan & Kelola Akun" description="Atur akun demo Admin dan Tata Usaha. Semua akun hanya berlaku untuk simulasi frontend." />
-    <Feedback message={feedback} />
+    <PageHeader title="Pengaturan & Kelola Akun" description="Kelola profil Admin dan akun Tata Usaha." />
     <section className="content-card settings-card settings-account-card">
       <div className="payment-card-heading"><KeyRound size={19} color="var(--primary-600)" /><div><h3>Profil dan Akun Admin</h3><p>Akun utama memiliki akses pengelolaan sistem dan akun Tata Usaha.</p></div></div>
       <form className="settings-form" onSubmit={handleSubmit}>
         <div className="field"><label htmlFor="settings-name">Nama bendahara</label><input id="settings-name" name="name" type="text" defaultValue={adminProfile.name} required /></div>
-        <div className="field"><label htmlFor="settings-email">Email admin demo</label><input id="settings-email" name="email" type="email" defaultValue={adminProfile.email} required /></div>
+        <div className="field"><label htmlFor="settings-email">Email Admin</label><input id="settings-email" name="email" type="email" defaultValue={adminProfile.email} required /></div>
         <div className="field"><label htmlFor="settings-default-method">Preferensi metode pembayaran</label><select id="settings-default-method" name="defaultPaymentMethod" defaultValue={adminProfile.defaultPaymentMethod}><option>Tunai</option><option>Transfer Bank</option></select><span className="field-help">Dipakai sebagai pilihan awal pada formulir transaksi.</span></div>
         <div className="field"><label htmlFor="settings-username">Username Admin</label><input id="settings-username" name="username" type="text" minLength="3" defaultValue={adminAccount?.username || ''} required /></div>
         <div className="field"><label htmlFor="settings-password">Kata sandi baru Admin</label><input id="settings-password" name="password" type="password" minLength="6" placeholder="Kosongkan untuk mempertahankan saat ini" /><span className="field-help">Minimal 6 karakter jika diubah.</span></div>
@@ -107,7 +107,6 @@ export default function Settings() {
         </article>)}
         {!tuAccounts.length && <p className="tu-account-empty">Belum ada akun TU tambahan. Buat akun melalui formulir di atas.</p>}
       </div>
-      <div className="settings-demo-note"><ShieldCheck size={16} /><span>Username dan kata sandi demo disimpan di browser dan bukan perlindungan akun sungguhan. Jangan gunakan kata sandi pribadi.</span></div>
     </section>
     {pendingDelete && <ConfirmDialog title="Hapus akun Tata Usaha?" message={`Akun ${pendingDelete.username} tidak dapat digunakan lagi untuk masuk setelah dihapus.`} confirmText="Hapus akun" onConfirm={confirmDeleteAccount} onCancel={() => setPendingDelete(null)} />}
   </div>;

@@ -31,7 +31,7 @@
 }
 
 .menu-toggle-btn:focus-visible {
-  outline: 3px solid rgba(22, 131, 74, 0.3);
+  outline: 2px solid rgba(22, 131, 74, 0.42);
   outline-offset: 2px;
 }
 
@@ -45,18 +45,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-}
-
-.demo-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background-color: var(--primary-100);
-  color: var(--primary-700);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
 }
 
 .topbar-date {
@@ -125,5 +113,4 @@
 }
 .topbar { background: rgba(255, 255, 255, .96); border-bottom-color: #E2E8F0; box-shadow: 0 2px 12px rgba(20, 83, 45, .025); backdrop-filter: blur(12px); }
 .topbar-title { color: #14532D; letter-spacing: -.02em; }
-.demo-badge { border: 1px solid #C7EFD2; }
 .avatar { background: #DCFCE7; }

@@ -19,11 +19,11 @@
 .spp-record-count { padding: 4px 8px; border-radius: var(--radius-full); color: var(--primary-700); background: var(--primary-50); font-size: 10px; font-weight: 700; white-space: nowrap; }
 .spp-table-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 18px 13px; }
 .spp-search { display: flex; align-items: center; gap: 8px; width: min(100%,280px); min-height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text-secondary); }
-.spp-search:focus-within { border-color: var(--primary-600); box-shadow: 0 0 0 3px rgba(22,131,74,.1); }
+.spp-search:focus-within { border-color: var(--primary-600); }
 .spp-search input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--text-primary); background: transparent; font-size: 11px; }
 .spp-search input::placeholder { color: var(--text-muted); }
 .spp-scheme-filter { min-height: 36px; padding: 0 9px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text-primary); background: #fff; font-size: 10px; }
-.spp-scheme-filter:focus-visible { outline: 3px solid rgba(22,131,74,.2); outline-offset: 1px; }
+.spp-scheme-filter:focus-visible { border-color: var(--primary-600); outline: none; box-shadow: none; }
 .spp-current-year { display: inline-flex; align-items: center; gap: 6px; color: var(--primary-700); font-size: 10px; font-weight: 650; white-space: nowrap; }
 .spp-table-scroll { overflow-x: auto; }
 .spp-table { width: 100%; border-collapse: collapse; text-align: left; }

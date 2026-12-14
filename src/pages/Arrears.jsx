@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2, CircleDollarSign, MessageCircle, Search, Users, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../components/layout/PageHeader';
-import Feedback from '../components/ui/Feedback';
+import { useToastFeedback } from '../components/ui/ToastProvider';
 import { useData } from '../app/DataProvider';
 import { formatPeriod, formatRupiah, getInvoiceBalance } from '../utils/formatters';
 import './Arrears.css';
@@ -16,8 +16,7 @@ export default function Arrears() {
   const [status, setStatus] = useState('all');
   const [tier, setTier] = useState('all');
   const [query, setQuery] = useState('');
-  const [feedback, setFeedback] = useState('');
-  const [feedbackTone, setFeedbackTone] = useState('success');
+  const { feedback, setFeedback, feedbackTone, setFeedbackTone } = useToastFeedback();
   const studentById = useMemo(() => Object.fromEntries(data.students.map((student) => [student.id, student])), [data.students]);
   const classById = useMemo(() => Object.fromEntries(data.classes.map((klass) => [klass.id, klass.name])), [data.classes]);
   const allOpenInvoices = data.invoices.filter((invoice) => getInvoiceBalance(invoice) > 0);
@@ -73,7 +72,7 @@ export default function Arrears() {
       nominal: formatRupiah(previewRow.total),
       sisa: formatRupiah(previewRow.total),
     })[key])
-    : 'Template pesan simulasi belum tersedia.';
+    : 'Template pengingat belum tersedia.';
 
   const sendReminder = ({ student, invoices, total }) => {
     if (!reminderTemplate || !student.parentWhatsapp) {
@@ -91,13 +90,12 @@ export default function Arrears() {
 
   return <div className="arrears-page">
     <PageHeader title="Monitoring Tunggakan SPP & Tagihan Belum Lunas" description="Pantau rincian tunggakan per siswa, durasi keterlambatan, dan saldo setiap bulan." />
-    <Feedback message={feedback} tone={feedbackTone} />
 
     <section className="arrears-kpi-grid" aria-label="Ringkasan tunggakan">
       <article className="arrears-kpi-card"><div><span>Total siswa menunggak</span><strong>{allRows.length} <small>siswa</small></strong></div><i><Users size={20} /></i><p>Berdasarkan seluruh tagihan terbuka</p></article>
       <article className="arrears-kpi-card is-green"><div><span>Total nominal piutang SPP</span><strong>{formatRupiah(totalOutstanding)}</strong></div><i><Wallet size={20} /></i><p>Akumulasi sisa seluruh tagihan</p></article>
       <article className="arrears-kpi-card is-red"><div><span>Kategori kritis (3+ bulan)</span><strong>{criticalStudents} <small>siswa</small></strong></div><i><AlertTriangle size={20} /></i><p>Prioritas untuk ditindaklanjuti</p></article>
-      <article className="arrears-kpi-card is-green"><div><span>Pengingat WhatsApp</span><strong>{remindedStudentIds.size} <small>/ {allRows.length} siswa</small></strong></div><i><MessageCircle size={20} /></i><p>Dicatat sebagai simulasi</p></article>
+      <article className="arrears-kpi-card is-green"><div><span>Pengingat WhatsApp</span><strong>{remindedStudentIds.size} <small>/ {allRows.length} siswa</small></strong></div><i><MessageCircle size={20} /></i><p>Jumlah pengingat tercatat</p></article>
     </section>
 
     <section className="arrears-filter-panel" aria-label="Filter tunggakan">
@@ -132,7 +130,7 @@ export default function Arrears() {
             })}</div></td>
             <td><strong className="arrears-total-amount">{formatRupiah(total)}</strong><span className="arrears-secondary">Sisa tagihan</span></td>
             <td><span className={`arrears-wa-status${hasReminder ? ' sent' : ''}`}><CheckCircle2 size={14} />{hasReminder ? 'Terkirim (Simulasi)' : 'Belum dikirim (Simulasi)'}</span></td>
-            <td><div className="arrears-row-actions"><Link className="arrears-pay-link" to="/payments/new" state={{ studentId: student.id }}>Bayar sekarang <ArrowRight size={14} /></Link><button className="arrears-remind-button" disabled={!student.parentWhatsapp || !reminderTemplate} title="Hanya mencatat pengiriman simulasi." onClick={() => sendReminder({ student, invoices, total })}><MessageCircle size={14} />Kirim WA (Simulasi)</button></div></td>
+            <td><div className="arrears-row-actions"><Link className="arrears-pay-link" to="/payments/new" state={{ studentId: student.id }}>Bayar sekarang <ArrowRight size={14} /></Link><button className="arrears-remind-button" disabled={!student.parentWhatsapp || !reminderTemplate} title="Catat pengingat untuk siswa ini." onClick={() => sendReminder({ student, invoices, total })}><MessageCircle size={14} />Catat Pengingat</button></div></td>
           </tr>;
         })}{!rows.length && <tr><td className="arrears-empty" colSpan="6">Tidak ada siswa yang cocok dengan filter tunggakan ini.</td></tr>}</tbody>
       </table></div>
@@ -144,7 +142,7 @@ export default function Arrears() {
         <h3>Per kelas</h3><div className="arrears-recap-list">{byClass.map((item) => <div key={item.id}><span>{item.name} <small>{item.count} siswa</small></span><strong>{formatRupiah(item.total)}</strong></div>)}{!byClass.length && <span className="arrears-secondary">Tidak ada tunggakan.</span>}</div>
         <h3>Periode tagihan</h3><div className="arrears-recap-list">{byMonth.map((item) => <div key={item.key}><span>{formatPeriod(item.month, item.year)} <small>{item.count} tagihan</small></span><strong>{formatRupiah(item.total)}</strong></div>)}</div>
       </article>
-      <article className="arrears-message-card"><header><div><MessageCircle size={19} /><h2>Pratinjau pengingat WhatsApp</h2></div><span>Simulasi</span></header><p>Pesan memakai template tersimpan dan tidak dikirim ke provider WhatsApp.</p><div className="arrears-message-preview">{previewMessage}</div><small>Pesan aktual untuk setiap siswa tersedia melalui tombol pengingat pada daftar di atas.</small></article>
+      <article className="arrears-message-card"><header><div><MessageCircle size={19} /><h2>Pratinjau pengingat WhatsApp</h2></div></header><p>Periksa nama siswa, periode, dan nominal sebelum mencatat pengingat.</p><div className="arrears-message-preview">{previewMessage}</div><small>Status setelah dicatat akan ditampilkan pada daftar di atas.</small></article>
     </section>
   </div>;
 }

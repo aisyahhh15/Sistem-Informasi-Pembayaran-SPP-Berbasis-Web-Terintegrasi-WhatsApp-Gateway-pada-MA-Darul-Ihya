@@ -3,7 +3,7 @@ import { Plus, Search } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
 import EntityDialog from '../components/ui/EntityDialog';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import Feedback from '../components/ui/Feedback';
+import { useToastFeedback } from '../components/ui/ToastProvider';
 import { useData } from '../app/DataProvider';
 import { PAYMENT_SCHEMES } from '../data';
 
@@ -13,8 +13,7 @@ export default function Students() {
   const [classFilter, setClassFilter] = useState('all');
   const [dialog, setDialog] = useState(null);
   const [selected, setSelected] = useState(null);
-  const [feedback, setFeedback] = useState('');
-  const [feedbackTone, setFeedbackTone] = useState('success');
+  const { feedback, setFeedback, feedbackTone, setFeedbackTone } = useToastFeedback();
   const [pendingDelete, setPendingDelete] = useState(null);
   const classById = useMemo(() => Object.fromEntries(data.classes.map((item) => [item.id, item.name])), [data.classes]);
   const visibleStudents = data.students.filter((student) => {
@@ -27,7 +26,7 @@ export default function Students() {
     { name: 'name', label: 'Nama siswa', placeholder: 'Nama lengkap' },
     { name: 'classId', label: 'Kelas', type: 'select', options: data.classes.map((item) => ({ value: item.id, label: item.name })) },
     { name: 'paymentScheme', label: 'Skema pembayaran', type: 'select', defaultValue: 'Reguler', options: PAYMENT_SCHEMES.map((scheme) => ({ value: scheme, label: scheme })) },
-    { name: 'parentWhatsapp', label: 'WhatsApp orang tua (dummy)', type: 'tel', placeholder: '62812…', help: 'Gunakan nomor fiktif untuk prototipe.' },
+    { name: 'parentWhatsapp', label: 'WhatsApp orang tua', type: 'tel', placeholder: '62812…', help: 'Awali nomor dengan kode negara, misalnya 62812…' },
     { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Nonaktif', label: 'Nonaktif' }] },
   ];
 
@@ -56,13 +55,12 @@ export default function Students() {
     deleteStudent(pendingDelete.id);
     setPendingDelete(null);
     setFeedbackTone('success');
-    setFeedback('Data siswa dan data demo terkait berhasil dihapus.');
+    setFeedback('Data siswa dan data terkait berhasil dihapus.');
   };
 
   return (
     <div>
       <PageHeader title="Data Siswa" description="Cari dan kelola data siswa MA Darul Ihya." action={<button className="button button-primary" onClick={() => openForm()} disabled={!data.classes.length} title={!data.classes.length ? 'Tambahkan kelas terlebih dahulu sebelum mendaftarkan siswa.' : undefined}><Plus size={17} /> Tambah Siswa</button>} />
-      <Feedback message={feedback} tone={feedbackTone} />
       <div className="page-toolbar" style={{ marginBottom: 14 }}>
         <label className="filter-control" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Search size={16} aria-hidden="true" />
@@ -95,7 +93,7 @@ export default function Students() {
         <div className="table-caption">Menampilkan {visibleStudents.length} dari {data.students.length} siswa. Data kontak pada prototipe ini fiktif.</div>
       </div>
       {dialog && <EntityDialog title={dialog.id ? 'Edit Data Siswa' : 'Tambah Siswa'} fields={fields} initialValue={dialog} onSave={handleSave} onClose={() => setDialog(null)} />}
-      {pendingDelete && <ConfirmDialog title="Hapus data siswa?" message={`Data ${pendingDelete.name}, termasuk tagihan dan transaksi demo terkait, akan dihapus.`} confirmText="Hapus siswa" onConfirm={confirmDelete} onCancel={() => setPendingDelete(null)} />}
+      {pendingDelete && <ConfirmDialog title="Hapus data siswa?" message={`Data ${pendingDelete.name}, termasuk tagihan dan transaksi terkait, akan dihapus.`} confirmText="Hapus siswa" onConfirm={confirmDelete} onCancel={() => setPendingDelete(null)} />}
       {selected && (
         <div className="dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setSelected(null)}>
           <section className="entity-dialog" role="dialog" aria-modal="true" aria-labelledby="student-detail-title">

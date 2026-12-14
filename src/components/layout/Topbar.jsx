@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, User, ShieldCheck, Calendar } from 'lucide-react';
+import { Menu, User, Calendar } from 'lucide-react';
 import { useData } from '../../app/DataProvider';
 import './Topbar.css';
 
@@ -7,6 +7,7 @@ export default function Topbar({ onToggleSidebar, title = 'Dashboard', currentUs
   const { accounts, adminProfile } = useData();
   const account = accounts.find((item) => item.id === currentUser?.id) || currentUser;
   const profileName = account?.role === 'admin' ? adminProfile.name : account?.name;
+  const displayName = profileName?.replace(/\s+Demo$/i, '') || 'Pengguna';
   const currentDate = new Date().toLocaleDateString('id-ID', {
     weekday: 'long',
     year: 'numeric',
@@ -28,11 +29,6 @@ export default function Topbar({ onToggleSidebar, title = 'Dashboard', currentUs
       </div>
 
       <div className="topbar-right">
-        <div className="demo-badge">
-          <ShieldCheck size={14} />
-          <span>Mode Demo</span>
-        </div>
-
         <div className="topbar-date">
           <Calendar size={14} />
           <span>{currentDate}</span>
@@ -43,7 +39,7 @@ export default function Topbar({ onToggleSidebar, title = 'Dashboard', currentUs
             <User size={16} />
           </div>
           <div className="user-info">
-            <span className="user-name">{profileName || 'Pengguna Demo'}</span>
+            <span className="user-name">{displayName}</span>
             <span className="user-role">{account?.role === 'admin' ? 'Admin' : 'Tata Usaha'} · {account?.username}</span>
           </div>
         </div>

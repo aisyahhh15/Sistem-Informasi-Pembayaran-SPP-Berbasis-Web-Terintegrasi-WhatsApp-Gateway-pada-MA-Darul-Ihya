@@ -3,14 +3,13 @@ import { Plus } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
 import EntityDialog from '../components/ui/EntityDialog';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import Feedback from '../components/ui/Feedback';
+import { useToastFeedback } from '../components/ui/ToastProvider';
 import { useData } from '../app/DataProvider';
 
 export default function Classes() {
   const { data, saveClass, deleteClass } = useData();
   const [dialog, setDialog] = useState(null);
-  const [feedback, setFeedback] = useState('');
-  const [feedbackTone, setFeedbackTone] = useState('success');
+  const { feedback, setFeedback, feedbackTone, setFeedbackTone } = useToastFeedback();
   const [pendingDelete, setPendingDelete] = useState(null);
   const fields = [
     { name: 'name', label: 'Nama kelas', placeholder: 'Contoh: X-B' },
@@ -45,7 +44,6 @@ export default function Classes() {
   return (
     <div>
       <PageHeader title="Data Kelas" description="Atur daftar kelas dan wali kelas." action={<button className="button button-primary" onClick={() => { setFeedback(''); setDialog({}); }}><Plus size={17} /> Tambah Kelas</button>} />
-      <Feedback message={feedback} tone={feedbackTone} />
       <div className="table-card">
         <div className="table-scroll"><table className="data-table">
           <thead><tr><th>Nama kelas</th><th>Wali kelas</th><th>Jumlah siswa</th><th>Aksi</th></tr></thead>
@@ -60,7 +58,7 @@ export default function Classes() {
         <div className="table-caption">Jumlah siswa dihitung langsung dari data master siswa.</div>
       </div>
       {dialog && <EntityDialog title={dialog.id ? 'Edit Kelas' : 'Tambah Kelas'} fields={fields} initialValue={dialog} onSave={handleSave} onClose={() => setDialog(null)} />}
-      {pendingDelete && <ConfirmDialog title="Hapus kelas?" message={`Kelas ${pendingDelete.name} akan dihapus dari data demo.`} confirmText="Hapus kelas" onConfirm={confirmDelete} onCancel={() => setPendingDelete(null)} />}
+      {pendingDelete && <ConfirmDialog title="Hapus kelas?" message={`Kelas ${pendingDelete.name} akan dihapus beserta data terkait.`} confirmText="Hapus kelas" onConfirm={confirmDelete} onCancel={() => setPendingDelete(null)} />}
     </div>
   );
 }

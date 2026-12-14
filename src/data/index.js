@@ -56,6 +56,11 @@ const arrearsDemoStudents = [
 ].map(([id, nis, name, classId, parentWhatsapp]) => ({
   id, nis, name, classId, parentWhatsapp, status: 'Aktif', paymentScheme: 'Reguler',
 }));
+export const RAPEL_DEMO_STUDENTS = [
+  { id: 'student-demo-rapel-1001', nis: '1001', name: 'Aisyah', classId: 'class-xii', parentWhatsapp: '6281200011001', status: 'Aktif', paymentScheme: 'Reguler' },
+  { id: 'student-demo-rapel-1002', nis: '1002', name: 'Siti', classId: 'class-xi', parentWhatsapp: '6281200011002', status: 'Aktif', paymentScheme: 'Reguler' },
+  { id: 'student-demo-rapel-1003', nis: '1003', name: 'Zahra', classId: 'class-x', parentWhatsapp: '6281200011003', status: 'Aktif', paymentScheme: 'Reguler' },
+];
 const arrearsDemoInvoices = arrearsDemoStudents.flatMap((student) => [8, 9, 10].map((month) => ({
   id: `inv-2026-${String(month).padStart(2, '0')}-${student.id}`,
   studentId: student.id,
@@ -100,7 +105,7 @@ const teacherNames = [
 
 export const INITIAL_DATA = {
   classes: classSeed,
-  students: [...students, ...arrearsDemoStudents],
+  students: [...students, ...arrearsDemoStudents, ...RAPEL_DEMO_STUDENTS],
   teachers: teacherNames.map((name, index) => ({
     id: `teacher-${String(index + 1).padStart(2, '0')}`,
     name,
@@ -119,8 +124,8 @@ export const INITIAL_DATA = {
     { id: 'TRX-260904', invoiceId: 'inv-2026-09-004', studentId: 'student-004', amount: 250000, date: '2026-09-18', method: 'Transfer Bank', status: 'Berhasil', balanceAfter: 0 },
   ],
   waTemplates: [
-    { id: 'wa-confirmation', name: 'Konfirmasi pembayaran', body: 'Assalamuâ€™alaikum {nama}, pembayaran SPP periode {periode} sebesar {nominal} telah dicatat. Sisa tagihan: {sisa}. Pesan ini adalah simulasi.', status: 'Siap (Simulasi)' },
-    { id: 'wa-reminder', name: 'Pengingat pembayaran', body: 'Assalamuâ€™alaikum {nama}, ini pengingat simulasi untuk tagihan SPP {periode}. Sisa tagihan: {sisa}. Silakan menghubungi bendahara sekolah untuk informasi.', status: 'Siap (Simulasi)' },
+    { id: 'wa-confirmation', name: 'Konfirmasi pembayaran', body: 'Assalamuâ€™alaikum {nama}, pembayaran SPP periode {periode} sebesar {nominal} telah dicatat. Sisa tagihan: {sisa}. ', status: 'Siap (Simulasi)' },
+    { id: 'wa-reminder', name: 'Pengingat pembayaran', body: 'Assalamuâ€™alaikum {nama}, ini pengingat untuk tagihan SPP {periode}. Sisa tagihan: {sisa}. Silakan menghubungi bendahara sekolah untuk informasi.', status: 'Siap (Simulasi)' },
   ],
   waMessages: [],
 };

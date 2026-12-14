@@ -58,13 +58,13 @@ export default function Dashboard() {
     <section className="dashboard-welcome" aria-label="Sapaan dan ringkasan">
       <div className="dashboard-welcome-mark" aria-hidden="true"><GraduationCap size={112} /></div>
       <div className="dashboard-welcome-copy">
-        <span className="dashboard-date"><CalendarDays size={14} />{today} <span aria-hidden="true">·</span> Periode demo {DEMO_PERIOD.label}</span>
+        <span className="dashboard-date"><CalendarDays size={14} />{today} <span aria-hidden="true">·</span> Periode {DEMO_PERIOD.label}</span>
         <h2>Ahlan wa Sahlan, {greetingName}</h2>
         <p>{percentPaid}% tagihan periode ini telah lunas. Pantau transaksi, periksa tunggakan, dan kelola pembayaran dari satu halaman.</p>
       </div>
       <div className="dashboard-welcome-actions">
         <Link className="button button-light" to="/reports">Lihat Laporan <ArrowRight size={16} /></Link>
-        <Link className="button button-soft" to="/whatsapp"><MessageCircle size={16} /> Pengingat WA (Simulasi)</Link>
+        <Link className="button button-soft" to="/whatsapp"><MessageCircle size={16} /> Pengingat WhatsApp</Link>
       </div>
     </section>
 
@@ -85,7 +85,7 @@ export default function Dashboard() {
             <span className="chart-label">{shortMonth(months[index])}{months[index] === DEMO_PERIOD.month ? '*' : ''}</span>
           </div>)}
         </div>
-        <div className="dashboard-chart-footer"><span>* Periode demo berjalan</span><strong>{formatRupiah(income)} diterima bulan ini</strong></div>
+        <div className="dashboard-chart-footer"><span>* Periode berjalan</span><strong>{formatRupiah(income)} diterima bulan ini</strong></div>
       </article>
 
       <article className="dashboard-card dashboard-payment-summary">
@@ -97,13 +97,13 @@ export default function Dashboard() {
           <div><span><i className="legend-dot due-dot" />Belum lunas</span><strong>{unpaidInvoices.length}</strong></div>
           <div><span><i className="legend-dot arrears-dot" />Total tunggakan</span><strong>{formatRupiah(arrearsTotal)}</strong></div>
         </div>
-        <div className="dashboard-wa-note"><MessageCircle size={17} /><span>Status pengingat WhatsApp pada prototipe ini selalu berupa <strong>Simulasi</strong>.</span></div>
+        <div className="dashboard-wa-note"><MessageCircle size={17} /><span>Status pengingat WhatsApp ditandai <strong>Simulasi</strong> selama provider belum terhubung.</span></div>
       </article>
     </section>
 
     <section className="dashboard-bottom-grid">
       <article className="dashboard-card dashboard-transactions-card">
-        <div className="dashboard-section-heading"><div><h3>Pembayaran Terbaru</h3><p className="dashboard-card-subtitle">Transaksi terakhir dari data demo</p></div><Link className="dashboard-text-link" to="/payments/history">Semua riwayat <ArrowRight size={14} /></Link></div>
+        <div className="dashboard-section-heading"><div><h3>Pembayaran Terbaru</h3><p className="dashboard-card-subtitle">Transaksi terbaru</p></div><Link className="dashboard-text-link" to="/payments/history">Semua riwayat <ArrowRight size={14} /></Link></div>
         <div className="dashboard-table-wrap"><table className="data-table dashboard-table"><thead><tr><th>Transaksi</th><th>Siswa</th><th>Periode</th><th>Tanggal</th><th className="amount-cell">Nominal</th></tr></thead><tbody>
           {recent.map((transaction) => { const student = studentById[transaction.studentId]; const invoice = data.invoices.find((item) => item.id === transaction.invoiceId); return <tr key={transaction.id}><td><span className="cell-primary dashboard-transaction-id">{transaction.id}</span></td><td><span className="cell-primary">{student?.name || 'Siswa'}</span><span className="cell-secondary">{classById[student?.classId] || 'Kelas —'}</span></td><td>{invoice ? formatPeriod(invoice.month, invoice.year) : '—'}</td><td>{formatDate(transaction.date)}</td><td className="amount-cell dashboard-amount">{formatRupiah(transaction.amount)}</td></tr>; })}
           {!recent.length && <tr><td className="table-empty" colSpan="5">Belum ada pembayaran.</td></tr>}

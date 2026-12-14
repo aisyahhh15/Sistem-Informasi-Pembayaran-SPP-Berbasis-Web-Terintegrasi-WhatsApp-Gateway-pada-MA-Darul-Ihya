@@ -14,6 +14,7 @@ import WhatsApp from '../pages/WhatsApp';
 import Reports from '../pages/Reports';
 import Settings from '../pages/Settings';
 import MasterData from '../pages/MasterData';
+import ToastProvider from '../components/ui/ToastProvider';
 
 function RoleGate({ currentUser, allowed, children }) {
   return allowed.includes(currentUser?.role) ? children : <Navigate to="/" replace />;
@@ -49,10 +50,12 @@ function ApplicationRoutes() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <DataProvider>
-        <ApplicationRoutes />
-      </DataProvider>
-    </BrowserRouter>
+    <ToastProvider>
+      <BrowserRouter>
+        <DataProvider>
+          <ApplicationRoutes />
+        </DataProvider>
+      </BrowserRouter>
+    </ToastProvider>
   );
 }

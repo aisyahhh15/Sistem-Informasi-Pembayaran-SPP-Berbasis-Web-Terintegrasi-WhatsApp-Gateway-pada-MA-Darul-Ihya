@@ -18,10 +18,16 @@ body {
 
 ::selection { color: #14532D; background: #DCFCE7; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid rgba(22, 163, 74, .28);
+button:focus-visible, a:focus-visible {
+  outline: 2px solid rgba(22, 131, 74, .42);
   outline-offset: 2px;
 }
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  border-color: var(--primary-600);
+  outline: none;
+  box-shadow: none;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { border-radius: 10px; }
 
 a {
   color: inherit;
@@ -70,6 +76,15 @@ button {
   flex-direction: column;
   min-width: 0;
   background-color: var(--page-bg);
+}
+.app-footer {
+  flex: 0 0 auto;
+  padding: 12px clamp(16px, 3vw, 36px);
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .page-container {

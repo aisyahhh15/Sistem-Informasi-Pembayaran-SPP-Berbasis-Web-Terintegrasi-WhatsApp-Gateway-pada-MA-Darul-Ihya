@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import EntityDialog from '../components/ui/EntityDialog';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import Feedback from '../components/ui/Feedback';
+import { useToastFeedback } from '../components/ui/ToastProvider';
 import { useData } from '../app/DataProvider';
 import { formatRupiah } from '../utils/formatters';
 import { PAYMENT_SCHEMES } from '../data';
@@ -14,8 +14,7 @@ import './SPP.css';
 export default function SPP() {
   const { data, saveTariff, deleteTariff } = useData();
   const [dialog, setDialog] = useState(null);
-  const [feedback, setFeedback] = useState('');
-  const [feedbackTone, setFeedbackTone] = useState('success');
+  const { feedback, setFeedback, feedbackTone, setFeedbackTone } = useToastFeedback();
   const [pendingDelete, setPendingDelete] = useState(null);
   const [schemeFilter, setSchemeFilter] = useState('Semua skema');
   const [query, setQuery] = useState('');
@@ -68,7 +67,6 @@ export default function SPP() {
         </button>
       </header>
 
-      <Feedback message={feedback} tone={feedbackTone} />
 
       <section className="spp-summary-grid" aria-label="Ringkasan tarif dan data madrasah">
         <article className="spp-summary-card">
@@ -79,7 +77,7 @@ export default function SPP() {
         <article className="spp-summary-card">
           <div className="spp-summary-top"><span>Siswa terdaftar</span><span className="spp-summary-icon"><Users size={17} /></span></div>
           <strong>{data.students.length}</strong>
-          <small>Data siswa demo</small>
+          <small>Siswa terdaftar</small>
         </article>
         <article className="spp-summary-card">
           <div className="spp-summary-top"><span>Rombongan belajar</span><span className="spp-summary-icon"><GraduationCap size={18} /></span></div>
