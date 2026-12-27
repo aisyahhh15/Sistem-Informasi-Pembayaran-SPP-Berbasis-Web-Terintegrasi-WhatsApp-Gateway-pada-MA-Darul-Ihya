@@ -1,16 +1,20 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2, CircleDollarSign, MessageCircle, Search, Users, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../components/layout/PageHeader';
 import Feedback from '../components/ui/Feedback';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/ToastProvider';
 import { useData } from '../app/DataProvider';
 import { formatPeriod, formatRupiah, getInvoiceBalance } from '../utils/formatters';
+import { displayWhatsAppStatus, getProductionWhatsAppMessages } from '../utils/whatsappStatus';
 import './Arrears.css';
 
 const getTier = (monthCount) => monthCount >= 3 ? 'critical' : monthCount === 2 ? 'medium' : 'new';
 
 export default function Arrears() {
-  const { data, sendWhatsAppSimulation } = useData();
+  const { data, sendWhatsApp } = useData();
+  const toast = useToast();
   const [classId, setClassId] = useState('all');
   const [period, setPeriod] = useState('all');
   const [status, setStatus] = useState('all');
@@ -18,6 +22,9 @@ export default function Arrears() {
   const [query, setQuery] = useState('');
   const [feedback, setFeedback] = useState('');
   const [feedbackTone, setFeedbackTone] = useState('success');
+  const [pendingReminder, setPendingReminder] = useState(null);
+  const [sendingReminder, setSendingReminder] = useState(false);
+  const sendingReminderRef = useRef(false);
   const studentById = useMemo(() => Object.fromEntries(data.students.map((student) => [student.id, student])), [data.students]);
   const classById = useMemo(() => Object.fromEntries(data.classes.map((klass) => [klass.id, klass.name])), [data.classes]);
   const allOpenInvoices = data.invoices.filter((invoice) => getInvoiceBalance(invoice) > 0);
@@ -54,7 +61,9 @@ export default function Arrears() {
   const totalOutstanding = allOpenInvoices.reduce((sum, invoice) => sum + getInvoiceBalance(invoice), 0);
   const criticalStudents = allRows.filter((row) => getTier(row.invoices.length) === 'critical').length;
   const arrearsStudentIds = new Set(allRows.map((row) => row.student.id));
-  const remindedStudentIds = new Set(data.waMessages.filter((message) => message.status === 'Terkirim (Simulasi)' && arrearsStudentIds.has(message.studentId)).map((message) => message.studentId));
+  const remindedStudentIds = new Set(getProductionWhatsAppMessages(data.waMessages)
+    .filter((message) => displayWhatsAppStatus(message) === 'Terkirim' && arrearsStudentIds.has(message.studentId))
+    .map((message) => message.studentId));
   const byClass = data.classes.map((klass) => {
     const classRows = allRows.filter((row) => row.student.classId === klass.id);
     return { id: klass.id, name: klass.name, count: classRows.length, total: classRows.reduce((sum, row) => sum + row.total, 0) };
@@ -73,20 +82,45 @@ export default function Arrears() {
       nominal: formatRupiah(previewRow.total),
       sisa: formatRupiah(previewRow.total),
     })[key])
-    : 'Template pesan simulasi belum tersedia.';
+    : 'Template pesan belum tersedia di database.';
 
-  const sendReminder = ({ student, invoices, total }) => {
-    if (!reminderTemplate || !student.parentWhatsapp) {
+  const requestReminder = ({ student, invoices, total }) => {
+    if (!reminderTemplate || !student.parentWhatsapp || !invoices[0]) {
+      const msg = 'Template, tagihan, atau nomor WhatsApp wali tidak tersedia.';
       setFeedbackTone('error');
-      setFeedback('Template atau nomor tujuan fiktif tidak tersedia.');
+      setFeedback(msg);
+      toast.error(msg);
       return;
     }
-    const detailBulan = invoices.map((invoice) => formatPeriod(invoice.month, invoice.year)).join(', ');
-    const values = { nama: student.name, periode: detailBulan, nominal: formatRupiah(total), sisa: `${detailBulan} — ${formatRupiah(total)}` };
-    const body = reminderTemplate.body.replace(/\{(nama|periode|nominal|sisa)\}/g, (_, key) => values[key]);
-    sendWhatsAppSimulation({ studentId: student.id, templateId: reminderTemplate.id, templateName: reminderTemplate.name, recipient: student.parentWhatsapp, body });
-    setFeedbackTone('success');
-    setFeedback(`Pengingat Terkirim (Simulasi) dicatat untuk ${student.name}. Tidak ada pesan sungguhan yang dikirim.`);
+    setPendingReminder({ student, invoices, total });
+  };
+
+  const confirmSendReminder = async () => {
+    if (!pendingReminder || sendingReminderRef.current) return;
+    const { student, invoices } = pendingReminder;
+    sendingReminderRef.current = true;
+    setSendingReminder(true);
+    try {
+      const result = await sendWhatsApp({ studentId: student.id, templateId: reminderTemplate.id, invoiceId: invoices[0].id });
+      const msg = 'Pesan WhatsApp berhasil dikirim.';
+      setFeedbackTone('success');
+      setFeedback(msg);
+      toast.success(msg);
+    } catch (cause) {
+      setFeedbackTone('error');
+      const msg = cause.status === 502
+        ? 'Pesan WhatsApp gagal dikirim. Periksa nomor tujuan dan koneksi.'
+        : cause.status === 503 || !cause.status
+          ? 'Pengiriman belum dapat dipastikan. Periksa riwayat pesan sebelum mencoba lagi.'
+          : cause.message;
+      setFeedback(msg);
+      if (cause.status === 503 || !cause.status) toast.warning(msg);
+      else toast.error(msg);
+    } finally {
+      sendingReminderRef.current = false;
+      setSendingReminder(false);
+      setPendingReminder(null);
+    }
   };
 
   return <div className="arrears-page">
@@ -97,7 +131,7 @@ export default function Arrears() {
       <article className="arrears-kpi-card"><div><span>Total siswa menunggak</span><strong>{allRows.length} <small>siswa</small></strong></div><i><Users size={20} /></i><p>Berdasarkan seluruh tagihan terbuka</p></article>
       <article className="arrears-kpi-card is-green"><div><span>Total nominal piutang SPP</span><strong>{formatRupiah(totalOutstanding)}</strong></div><i><Wallet size={20} /></i><p>Akumulasi sisa seluruh tagihan</p></article>
       <article className="arrears-kpi-card is-red"><div><span>Kategori kritis (3+ bulan)</span><strong>{criticalStudents} <small>siswa</small></strong></div><i><AlertTriangle size={20} /></i><p>Prioritas untuk ditindaklanjuti</p></article>
-      <article className="arrears-kpi-card is-green"><div><span>Pengingat WhatsApp</span><strong>{remindedStudentIds.size} <small>/ {allRows.length} siswa</small></strong></div><i><MessageCircle size={20} /></i><p>Dicatat sebagai simulasi</p></article>
+      <article className="arrears-kpi-card is-green"><div><span>Pengingat WhatsApp</span><strong>{remindedStudentIds.size} <small>/ {allRows.length} siswa</small></strong></div><i><MessageCircle size={20} /></i><p>Permintaan pengingat sudah dicatat</p></article>
     </section>
 
     <section className="arrears-filter-panel" aria-label="Filter tunggakan">
@@ -131,8 +165,8 @@ export default function Arrears() {
               return <div className="arrears-month-line" key={invoice.id}><strong>{formatPeriod(invoice.month, invoice.year)}</strong><span>{formatRupiah(invoice.amount)}</span><small>Sisa {formatRupiah(balance)} · {partial ? 'Dibayar Sebagian' : 'Belum Dibayar'}</small></div>;
             })}</div></td>
             <td><strong className="arrears-total-amount">{formatRupiah(total)}</strong><span className="arrears-secondary">Sisa tagihan</span></td>
-            <td><span className={`arrears-wa-status${hasReminder ? ' sent' : ''}`}><CheckCircle2 size={14} />{hasReminder ? 'Terkirim (Simulasi)' : 'Belum dikirim (Simulasi)'}</span></td>
-            <td><div className="arrears-row-actions"><Link className="arrears-pay-link" to="/payments/new" state={{ studentId: student.id }}>Bayar sekarang <ArrowRight size={14} /></Link><button className="arrears-remind-button" disabled={!student.parentWhatsapp || !reminderTemplate} title="Hanya mencatat pengiriman simulasi." onClick={() => sendReminder({ student, invoices, total })}><MessageCircle size={14} />Kirim WA (Simulasi)</button></div></td>
+            <td><span className={`arrears-wa-status${hasReminder ? ' sent' : ''}`}><CheckCircle2 size={14} />{hasReminder ? 'Permintaan tercatat' : 'Belum dikirim'}</span></td>
+            <td><div className="arrears-row-actions"><Link className="arrears-pay-link" to="/payments/new" state={{ studentId: student.id }}>Bayar sekarang <ArrowRight size={14} /></Link><button className="arrears-remind-button" disabled={!student.parentWhatsapp || !reminderTemplate} title="Memerlukan konfirmasi sebelum dikirim." onClick={() => requestReminder({ student, invoices, total })}><MessageCircle size={14} />Kirim pengingat</button></div></td>
           </tr>;
         })}{!rows.length && <tr><td className="arrears-empty" colSpan="6">Tidak ada siswa yang cocok dengan filter tunggakan ini.</td></tr>}</tbody>
       </table></div>
@@ -144,7 +178,24 @@ export default function Arrears() {
         <h3>Per kelas</h3><div className="arrears-recap-list">{byClass.map((item) => <div key={item.id}><span>{item.name} <small>{item.count} siswa</small></span><strong>{formatRupiah(item.total)}</strong></div>)}{!byClass.length && <span className="arrears-secondary">Tidak ada tunggakan.</span>}</div>
         <h3>Periode tagihan</h3><div className="arrears-recap-list">{byMonth.map((item) => <div key={item.key}><span>{formatPeriod(item.month, item.year)} <small>{item.count} tagihan</small></span><strong>{formatRupiah(item.total)}</strong></div>)}</div>
       </article>
-      <article className="arrears-message-card"><header><div><MessageCircle size={19} /><h2>Pratinjau pengingat WhatsApp</h2></div><span>Simulasi</span></header><p>Pesan memakai template tersimpan dan tidak dikirim ke provider WhatsApp.</p><div className="arrears-message-preview">{previewMessage}</div><small>Pesan aktual untuk setiap siswa tersedia melalui tombol pengingat pada daftar di atas.</small></article>
+      <article className="arrears-message-card"><header><div><MessageCircle size={19} /><h2>Pratinjau pengingat WhatsApp</h2></div><span>Database</span></header><p>Pesan memakai template tersimpan di database dan hanya dikirim setelah konfirmasi operator.</p><div className="arrears-message-preview">{previewMessage}</div><small>Pesan aktual untuk setiap siswa tersedia melalui tombol pengingat pada daftar di atas.</small></article>
     </section>
+    {pendingReminder && (
+      <ConfirmDialog
+        title="Kirim pengingat WhatsApp?"
+        message="Pengingat WhatsApp akan dikirim setelah konfirmasi."
+        details={[
+          { label: 'Siswa', value: `${pendingReminder.student.name} (NIS ${pendingReminder.student.nis})` },
+          { label: 'Nomor tujuan', value: pendingReminder.student.parentWhatsapp },
+          { label: 'Tagihan', value: formatPeriod(pendingReminder.invoices[0].month, pendingReminder.invoices[0].year) },
+          { label: 'Total tunggakan', value: formatRupiah(pendingReminder.total) },
+        ]}
+        confirmText="Kirim Pengingat"
+        variant="warning"
+        busy={sendingReminder}
+        onConfirm={confirmSendReminder}
+        onCancel={() => !sendingReminder && setPendingReminder(null)}
+      />
+    )}
   </div>;
 }

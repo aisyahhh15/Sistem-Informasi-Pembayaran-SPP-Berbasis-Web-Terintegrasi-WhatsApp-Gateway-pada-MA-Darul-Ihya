@@ -1,51 +1,41 @@
-# Sistem Informasi Pembayaran SPP — MA Darul Ihya
+# Sistem Informasi Keuangan SPP — MA Darul Ihya
 
-Prototipe frontend untuk membantu admin/bendahara melihat data siswa, tarif, tagihan, transaksi, tunggakan, laporan, serta alur notifikasi WhatsApp simulasi.
+Aplikasi administrasi pembayaran SPP dengan frontend React/Vite dan backend Express/MySQL. Data operasional diambil melalui API dari database server; sesi login frontend menggunakan token akses.
 
 ## Menjalankan aplikasi
 
-Persyaratan: Node.js dan npm.
+Persyaratan: Node.js 20 atau lebih baru, npm, dan MySQL.
 
-```bash
-npm install
-npm run dev
-```
+1. Siapkan database `spp_db` dan konfigurasi backend berdasarkan `sot_backend/.env.example`. Simpan rahasia hanya di file `.env` lokal backend.
+2. Jalankan backend dari direktori `sot_backend`:
 
-Untuk build produksi lokal:
+   ```bash
+   npm install
+   npm start
+   ```
 
-```bash
-npm run build
-npm run preview
-```
+3. Jalankan frontend dari direktori proyek ini:
 
-## Akun demo
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-- **Admin:** username `admin`, password `admin123`.
-- **Tata Usaha:** username `tu`, password `tu12345`.
-- Admin dapat membuat, mengubah, dan menghapus akun Tata Usaha di menu **Pengaturan & Kelola Akun**. Kredensial Admin dapat diubah di halaman yang sama.
-- Akun TU dapat membuka Dashboard, Data Siswa, Transaksi Pembayaran, Riwayat Pembayaran, Data Tunggakan, dan Laporan Pembayaran. Data Kelas, Data SPP, WhatsApp Gateway, dan Pengaturan hanya tersedia bagi Admin.
-- Akun demo disimpan di `localStorage` agar perubahan bisa dicoba antar sesi browser. Kata sandi disimpan sebagai data demo yang tidak aman; ini bukan autentikasi nyata dan jangan gunakan kata sandi pribadi.
+Untuk build frontend: `npm run build`. Pemeriksaan backend: `npm run check`; pengujian backend: `npm test` dari direktori backend.
 
-## Cakupan prototipe
+## Arsitektur dan fitur
 
-- Login demo Admin/TU, menu dan route sesuai role, konfirmasi logout, navigasi sidebar, dan layout responsif.
-- Seed 87 siswa fiktif, tiga tingkat kelas (X, XI, XII), dan 23 tenaga pendidik demo.
-- Dashboard, pencarian serta CRUD siswa, kelas, dan tarif SPP.
-- Pencatatan transaksi penuh atau sebagian dengan metode Tunai atau Transfer Bank; riwayat, pratinjau bukti, dan dialog cetak browser.
-- Kuitansi mencantumkan terbilang, metode pembayaran, bendahara, dan tanggal cetak.
-- Rekap tunggakan dari sisa tagihan.
-- Template dan log WhatsApp berstatus **Simulasi**; aplikasi tidak mengirim pesan.
-- Filter laporan menurut tanggal, bulan, tahun ajaran, kelas, dan siswa; cetak browser dan unduh CSV dari data terfilter.
-- Pengaturan nama/email profil, kredensial Admin, dan CRUD akun TU di `localStorage` browser.
+- Frontend React menggunakan API backend untuk login, dashboard, siswa, kelas, tarif, tagihan, transaksi, laporan, akun, template dan riwayat pesan.
+- Backend Express memakai MySQL, autentikasi JWT, hash kata sandi, pemeriksaan role, validasi request, serta integrasi gateway WhatsApp yang dikonfigurasi di server.
+- Pembayaran rapel dialokasikan per tagihan dan kuitansi dicetak melalui dialog cetak browser.
+- Laporan dapat dicetak/disimpan sebagai PDF melalui browser atau diunduh sebagai CSV.
+- Status WhatsApp “Terkirim” ditampilkan untuk penerimaan request yang terkonfirmasi atau bukti pengiriman lanjutan; status belum pasti tidak dihitung sebagai terkirim.
+- Pengiriman WhatsApp memerlukan konfirmasi operator. Jangan gunakan suite test untuk mengirim pesan nyata.
 
-Data awal dan semua identitas/nomor kontak adalah fiktif. Perubahan data demo disimpan di `localStorage` browser agar bertahan setelah muat ulang. Logout meminta konfirmasi sebelum mengakhiri sesi demo. Periode dashboard demo ditetapkan ke Oktober 2026.
+## Database dan rahasia
 
-## Batasan
-
-Aplikasi ini tidak memakai backend, database, API, autentikasi server, pembayaran online, provider WhatsApp, maupun deployment. Status WhatsApp adalah catatan simulasi dan bukan bukti pesan terkirim. File CSV dibuat oleh browser; cetak memakai dialog print browser. Ekspor Excel/PDF khusus belum tersedia; tombol simulasi menjelaskan batasannya dan memberi petunjuk memakai CSV/cetak browser.
+Jangan memasukkan token API, kata sandi database, atau kredensial akun ke source control. Jangan menjalankan migration atau perubahan data produksi sebelum membuat dan memverifikasi backup yang sesuai. Migration berada di `sot_backend/database/migrations`.
 
 ## Pemeriksaan
 
-Build produksi terakhir dijalankan dengan `npm run build` menggunakan Vite 5.4.21 dan berhasil. Belum ada suite tes otomatis atau pemeriksaan interaksi browser dalam paket ini.
-
-Dokumen `PRD.md`, `UI-GUIDELINE.md`, `IMPLEMENTATION_PLAN.md`, dan `AGENTS.md` tetap menjadi sumber lingkup dan aturan implementasi.
+Jalankan test frontend dengan `npm test`. Jalankan `npm run check` dan `npm test` di backend, lalu `npm run build` di frontend. Verifikasi visual/browser perlu dilakukan terhadap server lokal yang terhubung ke database pengujian.

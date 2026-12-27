@@ -4,6 +4,8 @@ import PageHeader from '../components/layout/PageHeader';
 import PaymentReceipt from '../components/ui/PaymentReceipt';
 import { useData } from '../app/DataProvider';
 import { formatDate, formatPeriod, formatRupiah } from '../utils/formatters';
+import { displayTransactionNumber } from '../utils/transactionNumber';
+import { matchesTransactionSearch } from '../utils/transactionSearch';
 import './History.css';
 
 export default function History() {
@@ -25,9 +27,7 @@ export default function History() {
   const matchingTransactions = [...data.transactions].filter((transaction) => {
     const student = studentById[transaction.studentId];
     const invoice = invoiceById[transaction.invoiceId];
-    const term = query.trim().toLocaleLowerCase('id-ID');
-    const queryMatch = !term || [transaction.id, transaction.batchId, student?.name, student?.nis, transaction.recordedBy]
-      .some((value) => value?.toLocaleLowerCase('id-ID').includes(term));
+    const queryMatch = matchesTransactionSearch(transaction, student, query);
     const periodMatch = period === 'all' || (invoice && `${invoice.year}-${invoice.month}` === period);
     const classMatch = classId === 'all' || student?.classId === classId;
     const statusMatch = status === 'all' || transaction.status === status;
@@ -85,7 +85,7 @@ export default function History() {
           const student = studentById[transaction.studentId];
           const invoice = invoiceById[transaction.invoiceId];
           return <tr key={transaction.id}>
-            <td><strong className="history-transaction-id">{transaction.id}</strong><span className="history-cell-note">{formatDate(transaction.date)}</span>{transaction.batchId && <span className="history-rapel-badge">Rapel · {transaction.batchId}</span>}</td>
+            <td><strong className="history-transaction-id">{displayTransactionNumber(transaction)}</strong><span className="history-cell-note">{formatDate(transaction.date)}</span>{transaction.batchId && <span className="history-rapel-badge">Rapel · {transaction.batchId}</span>}</td>
             <td><strong className="history-student-name">{student?.name || 'Siswa'}</strong><span className="history-cell-note">NIS {student?.nis || '-'}</span></td>
             <td>{classById[student?.classId] || '-'}</td>
             <td>{transaction.rapelPeriods?.length ? <div className="history-period-list">{transaction.rapelPeriods.map((item) => <span key={item}>{item}</span>)}</div> : invoice ? formatPeriod(invoice.month, invoice.year) : '-'}</td>

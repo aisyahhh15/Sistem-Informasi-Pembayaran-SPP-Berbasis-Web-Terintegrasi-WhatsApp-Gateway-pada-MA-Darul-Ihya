@@ -93,7 +93,7 @@ export default function Sidebar({ isOpen, onClose, onLogout, currentUser }) {
           </button>
         </div>
       </aside>
-      {confirmLogout && <ConfirmDialog title="Keluar dari aplikasi?" message={`Anda akan mengakhiri sesi demo ${currentUser?.role === 'admin' ? 'Admin' : 'Tata Usaha'}.`} confirmText="Ya, keluar" onConfirm={logout} onCancel={() => setConfirmLogout(false)} variant="warning" />}
+      {confirmLogout && <ConfirmDialog title="Keluar dari aplikasi?" message={`Anda akan mengakhiri sesi ${currentUser?.role === 'admin' ? 'Bendahara' : 'Tata Usaha'}.`} confirmText="Ya, keluar" onConfirm={logout} onCancel={() => setConfirmLogout(false)} variant="warning" />}
     </>
   );
 }

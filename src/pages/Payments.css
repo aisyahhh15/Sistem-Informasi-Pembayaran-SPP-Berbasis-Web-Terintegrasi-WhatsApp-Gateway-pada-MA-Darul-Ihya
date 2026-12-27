@@ -1,4 +1,8 @@
 .cashier-page { display: grid; gap: 17px; min-width: 0; }
+.cashier-mode-switch { display: flex; width: fit-content; max-width: 100%; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 11px; background: #eef3ef; }
+.cashier-mode-switch button { min-height: 40px; padding: 8px 16px; border: 1px solid transparent; border-radius: 8px; color: var(--text-secondary); font-size: 12px; font-weight: 650; }
+.cashier-mode-switch button:hover { color: var(--primary-700); }
+.cashier-mode-switch button.is-active { border-color: #dcefe2; color: var(--primary-700); background: #fff; box-shadow: 0 1px 3px rgba(23,33,27,.08); }
 .cashier-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
 .cashier-heading h1 { color: var(--primary-700); font-size: 21px; line-height: 1.3; letter-spacing: -.03em; }
 .cashier-heading > div:first-child > p { margin-top: 5px; color: var(--text-secondary); font-size: 12px; }
@@ -14,12 +18,66 @@
 .cashier-stat-highlight small { color: var(--text-secondary); font-size: 9px; font-weight: 500; }
 .cashier-page > .inline-feedback { margin: 0; }
 .cashier-workspace { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(290px,.85fr); gap: 16px; align-items: start; }
+.cashier-workspace.is-rapel { grid-template-columns: minmax(0,1fr); }
 .cashier-primary-column, .cashier-side-column { display: grid; gap: 14px; min-width: 0; }
 .cashier-period-card, .cashier-lookup-card, .cashier-student-card, .cashier-invoices-card, .cashier-recent-card, .cashier-payment-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
-.cashier-period-card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 13px 15px; }
-.cashier-period-card h2 { color: var(--text-primary); font-size: 12px; }
-.cashier-period-card p { margin-top: 4px; color: var(--text-secondary); font-size: 10px; }
-.cashier-period-card .cashier-field { width: min(220px, 48%); }
+.cashier-rapel-card { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+.cashier-rapel-form { display: grid; gap: 15px; padding: 0 16px 16px; }
+.cashier-rapel-student { display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 3px 8px; padding: 11px 12px; border: 1px solid #dcefe2; border-radius: 10px; color: var(--primary-700); background: var(--primary-50); }
+.cashier-rapel-student svg { grid-row: span 3; }
+.cashier-rapel-student span { color: var(--text-secondary); font-size: 9px; }
+.cashier-rapel-student strong { color: var(--text-primary); font-size: 12px; }
+.cashier-rapel-student small { color: var(--text-secondary); font-size: 10px; }
+.cashier-rapel-year { width: min(220px,100%); }
+.cashier-rapel-year input { min-height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px; color: var(--text-primary); background: #fff; font-size: 12px; }
+.cashier-rapel-month-fieldset { min-width: 0; border: 0; }
+.cashier-rapel-month-fieldset legend { margin-bottom: 8px; color: var(--text-primary); font-size: 11px; font-weight: 700; }
+.cashier-rapel-month-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; }
+.cashier-rapel-month-grid label { min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); cursor: pointer; font-size: 10px; }
+.cashier-rapel-month-grid label.is-selected { border-color: var(--primary-600); color: var(--primary-700); background: var(--primary-50); }
+.cashier-rapel-month-grid input { width: 15px; height: 15px; flex: 0 0 auto; accent-color: var(--primary-600); }
+.cashier-rapel-review { display: grid; gap: 8px; padding: 12px; border: 1px solid #e2ebe4; border-radius: 10px; background: #f8faf8; }
+.cashier-rapel-review > strong { color: var(--text-primary); font-size: 11px; }
+.cashier-rapel-review-row, .cashier-rapel-review-total { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--text-secondary); font-size: 10px; }
+.cashier-rapel-review-row > strong { color: var(--text-primary); font-size: 10px; }
+.cashier-rapel-review-row small.is-warning { color: #8a5b13; text-align: right; }
+.cashier-rapel-review-total { padding-top: 9px; border-top: 1px solid #dfe8e1; }
+.cashier-rapel-review-total > strong { color: var(--primary-700); font-size: 14px; }
+.cashier-rapel-unpaid-note { color: var(--text-secondary); font-size: 9px; line-height: 1.5; }
+.cashier-rapel-actions { display: flex; justify-content: flex-end; gap: 9px; }
+.cashier-rapel-actions .button { min-height: 42px; }
+.cashier-rapel-actions .button:disabled { cursor: not-allowed; opacity: .55; }
+.cashier-period-card { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px 16px; padding: 15px 16px; }
+.cashier-period-copy { flex: 1; min-width: 240px; }
+.cashier-period-card h2 { color: var(--text-primary); font-size: 13px; }
+.cashier-period-card p { margin-top: 4px; color: var(--text-secondary); font-size: 10px; line-height: 1.45; }
+.cashier-period-badge { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; padding: 5px 9px; border: 1px solid #cfe8d7; border-radius: 999px; color: var(--primary-700); background: var(--primary-50); font-size: 10px; }
+.cashier-period-controls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 9px; }
+.cashier-period-controls .cashier-field { width: 145px; }
+.cashier-period-controls .cashier-field select { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px; color: var(--text-primary); background: #fff; font-size: 11px; }
+.cashier-generate-btn { min-height: 40px; white-space: nowrap; }
+.cashier-rapel-pay-card { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+.cashier-rapel-pay-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(290px, .85fr); gap: 16px; padding: 0 16px 16px; align-items: start; }
+.cashier-rapel-months-pane { display: grid; gap: 8px; min-width: 0; }
+.cashier-rapel-months-pane .cashier-invoice-actions { padding: 0; }
+.cashier-rapel-pay-list { display: grid; gap: 8px; max-height: 480px; overflow-y: auto; padding-right: 2px; }
+.cashier-rapel-pay-item { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; transition: border-color var(--transition-fast), background-color var(--transition-fast); }
+.cashier-rapel-pay-item:hover { border-color: #b7dec3; }
+.cashier-rapel-pay-item.is-selected { border-color: var(--primary-600); background: var(--primary-50); }
+.cashier-rapel-pay-item input { width: 17px; height: 17px; flex: 0 0 auto; accent-color: var(--primary-600); cursor: pointer; }
+.cashier-rapel-pay-item-info { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.cashier-rapel-pay-item-info strong { color: var(--text-primary); font-size: 12px; }
+.cashier-rapel-pay-item-info small { color: var(--text-secondary); font-size: 10px; }
+.cashier-rapel-pay-item-bal { display: grid; justify-items: end; gap: 4px; text-align: right; white-space: nowrap; }
+.cashier-rapel-pay-item-bal strong { color: #9c5710; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cashier-rapel-form-pane { padding: 15px; border: 1px solid #e3ece5; border-radius: 12px; background: #fcfdfc; }
+.cashier-fill-full-btn { padding: 4px 8px; border: 1px solid #cfe8d7; border-radius: 6px; color: var(--primary-700); background: var(--primary-50); font-size: 10px; font-weight: 650; }
+.cashier-fill-full-btn:hover { background: #e4f6e9; }
+.cashier-allocation-preview { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid #dcefe2; border-radius: 9px; background: #f8fcf9; }
+.cashier-allocation-preview > strong { color: var(--text-primary); font-size: 10px; }
+.cashier-allocation-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; font-size: 10px; color: var(--text-secondary); }
+.cashier-allocation-row strong { color: var(--primary-700); font-variant-numeric: tabular-nums; }
+.cashier-allocation-row small { color: var(--text-secondary); font-size: 9px; }
 .cashier-lookup-card { position: relative; z-index: 5; padding: 13px; }
 .cashier-searchbox { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid #cbd5ce; border-radius: 10px; color: var(--text-secondary); background: #fff; }
 .cashier-searchbox:focus-within { border-color: var(--primary-600); box-shadow: 0 0 0 3px rgba(22,131,74,.1); }
@@ -158,13 +216,20 @@
 @media (max-width: 900px) {
   .cashier-workspace { grid-template-columns: 1fr; }
   .cashier-side-column { grid-row: auto; }
+  .cashier-rapel-pay-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .cashier-page { gap: 13px; }
   .cashier-heading { padding: 15px; }
   .cashier-heading h1 { font-size: 18px; }
   .cashier-period-card { align-items: stretch; flex-direction: column; }
-  .cashier-period-card .cashier-field { width: 100%; }
+  .cashier-period-controls { flex-direction: column; align-items: stretch; width: 100%; }
+  .cashier-period-controls .cashier-field, .cashier-generate-btn { width: 100%; }
+  .cashier-rapel-pay-grid { padding: 0 12px 12px; }
+  .cashier-rapel-pay-item { flex-wrap: wrap; }
+  .cashier-rapel-pay-item-bal { width: 100%; justify-items: start; padding-left: 27px; text-align: left; }
+  .cashier-allocation-row { grid-template-columns: 1fr auto; }
+  .cashier-allocation-row small { grid-column: 1 / -1; }
   .cashier-stats { flex-direction: column; }
   .cashier-stat-highlight > strong { white-space: normal; }
   .cashier-identity-grid { grid-template-columns: 1fr; }
@@ -175,6 +240,11 @@
   .cashier-recent-row { flex-wrap: wrap; }
   .cashier-recent-amount { margin-left: 39px; }
   .cashier-submit { min-height: 44px; }
+  .cashier-mode-switch { width: 100%; }
+  .cashier-mode-switch button { flex: 1; padding: 8px; }
+  .cashier-rapel-month-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .cashier-rapel-actions { flex-direction: column-reverse; }
+  .cashier-rapel-actions .button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cashier-student-result, .cashier-receipt-link { transition: none; }

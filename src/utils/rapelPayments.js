@@ -1,6 +1,6 @@
 import { getInvoiceBalance, getInvoicePaidAmount } from './formatters.js';
 
-export function applyRapelPayments(current, { payments, date, method = 'Tunai', recordedBy = 'Petugas demo' }) {
+export function applyRapelPayments(current, { payments, date, method = 'Tunai', recordedBy = 'Petugas' }) {
   const parsedDate = new Date(`${date}T00:00:00`);
   if (!Array.isArray(payments) || !payments.length || Number.isNaN(parsedDate.getTime())) return null;
   const invoiceIds = payments.map((payment) => payment.invoiceId);

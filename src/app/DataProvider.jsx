@@ -1,312 +1,181 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { DEMO_PERIOD, INITIAL_DATA, PAYMENT_METHODS } from '../data';
-import { getInvoiceBalance, getInvoicePaidAmount } from '../utils/formatters';
-import { applyRapelPayments } from '../utils/rapelPayments';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { PAYMENT_METHODS } from '../data';
+import { api, apiRequest, listAll } from '../services/api';
+import { clearPaymentIdempotencyKey } from '../utils/paymentIdempotency';
 
 const DataContext = createContext(null);
-const makeId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-const normalizePaymentMethod = (method) => PAYMENT_METHODS.includes(method) ? method : 'Transfer Bank';
-const STORAGE_KEY = 'ma-darul-ihya-spp-demo-v1';
-const ROSTER_MIGRATION_KEY = 'ma-darul-ihya-spp-roster-names-v2';
-const PROFILE_KEY = 'ma-darul-ihya-spp-profile-v1';
-const ACCOUNTS_KEY = 'ma-darul-ihya-spp-accounts-v1';
-const DEFAULT_ACCOUNTS = [
-  { id: 'account-admin', username: 'admin', password: 'admin123', role: 'admin', name: 'Admin Demo' },
-  { id: 'account-tu', username: 'tu', password: 'tu12345', role: 'tu', name: 'Tata Usaha Demo' },
-];
+const emptyData = () => ({ students: [], classes: [], sppTariffs: [], invoices: [], transactions: [], waTemplates: [], waMessages: [], teachers: [] });
+const emptyProfile = { name: 'Bendahara MA', email: '', defaultPaymentMethod: 'Tunai', acceptedPaymentMethods: ['Tunai', 'Transfer Bank'] };
 
-function includeDemoThreeMonthArrears(data) {
-  const fixtureStudents = INITIAL_DATA.students.filter((student) => student.id.startsWith('student-demo-arrears-3'));
-  const fixtureStudentIds = new Set(fixtureStudents.map((student) => student.id));
-  const fixtureStudentById = new Map(fixtureStudents.map((student) => [student.id, student]));
-  const fixtureInvoices = INITIAL_DATA.invoices.filter((invoice) => fixtureStudentIds.has(invoice.studentId));
-  if (!fixtureStudents.length) return data;
-  const invoices = [...data.invoices];
-  fixtureInvoices.forEach((fixture) => {
-    const alreadyExists = invoices.some((invoice) => invoice.id === fixture.id
-      || (invoice.studentId === fixture.studentId && invoice.month === fixture.month && invoice.year === fixture.year));
-    if (!alreadyExists) invoices.push({ ...fixture });
-  });
-  const currentStudentIds = new Set(data.students.map((student) => student.id));
-  const missingStudents = fixtureStudents.filter((student) => !currentStudentIds.has(student.id));
+async function loadData() {
+  const [students, classes, sppTariffs, invoices, transactions, waTemplates, waMessages] = await Promise.all([
+    listAll('/students'), listAll('/classes'), listAll('/tariffs'), listAll('/invoices'),
+    listAll('/transactions'), listAll('/wa-templates'), listAll('/wa-messages'),
+  ]);
+  const classById = new Map(classes.map((item) => [item.id, item]));
   return {
-    ...data,
-    students: [
-      ...data.students.map((student) => fixtureStudentById.has(student.id)
-        ? { ...student, name: fixtureStudentById.get(student.id).name }
-        : student),
-      ...missingStudents.map((student) => ({ ...student })),
-    ],
-    invoices,
+    students: students.map((item) => ({ ...item, paymentScheme: item.paymentScheme || 'Reguler' })),
+    classes,
+    sppTariffs: sppTariffs.map((item) => ({ ...item, scheme: item.scheme || 'Reguler' })),
+    invoices: invoices.map((item) => ({ ...item, paidAmount: Number(item.paidAmount || 0) })),
+    transactions: transactions.map((item) => ({ ...item, method: item.method || 'Tunai' })),
+    waTemplates,
+    waMessages,
+    teachers: [...new Set(classes.map((item) => item.homeroomTeacher).filter(Boolean))].map((name) => ({ name })),
+    classById,
   };
 }
 
-function loadAccounts() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(ACCOUNTS_KEY) || 'null');
-    if (Array.isArray(saved) && saved.some((account) => account.id === 'account-admin' && account.role === 'admin')) return saved;
-  } catch { /* Use the in-memory demo accounts when storage is unavailable. */ }
-  return DEFAULT_ACCOUNTS;
-}
-
-function loadSavedData() {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (!saved) return null;
-    const parsed = JSON.parse(saved);
-    const isValid = ['students', 'classes', 'sppTariffs', 'invoices', 'transactions', 'waTemplates', 'waMessages']
-      .every((key) => Array.isArray(parsed[key]));
-    if (!isValid) return null;
-
-    if (window.localStorage.getItem(ROSTER_MIGRATION_KEY) === 'complete') {
-      return includeDemoThreeMonthArrears({
-        ...parsed,
-        teachers: Array.isArray(parsed.teachers) ? parsed.teachers : INITIAL_DATA.teachers,
-        students: parsed.students.map((student) => ({ ...student, paymentScheme: student.paymentScheme || 'Reguler' })),
-        sppTariffs: parsed.sppTariffs.map((tariff) => ({ ...tariff, scheme: tariff.scheme || 'Reguler' })),
-        transactions: parsed.transactions.map((transaction) => ({ ...transaction, method: normalizePaymentMethod(transaction.method) })),
-      });
-    }
-
-    const existingStudents = new Map(parsed.students.map((student) => [student.id, student]));
-    const rosterIds = new Set(INITIAL_DATA.students.map((student) => student.id));
-    const classMigration = {
-      'class-x-a': 'class-x', 'class-x-b': 'class-x',
-      'class-xi-a': 'class-xi', 'class-xi-b': 'class-xi',
-      'class-xii-a': 'class-xii', 'class-xii-b': 'class-xii',
-    };
-    const legacyClassIds = new Set(Object.keys(classMigration));
-    const students = INITIAL_DATA.students.map((student) => {
-      const previous = existingStudents.get(student.id);
-      return previous
-        ? { ...previous, name: student.name, classId: student.classId, paymentScheme: previous.paymentScheme || 'Reguler' }
-        : student;
-    });
-    const additionalStudents = parsed.students
-      .filter((student) => !rosterIds.has(student.id))
-      .map((student) => ({
-        ...student,
-        classId: classMigration[student.classId] || student.classId,
-        paymentScheme: student.paymentScheme || 'Reguler',
-      }));
-    const sppTariffs = parsed.sppTariffs.map((tariff) => ({ ...tariff, scheme: tariff.scheme || 'Reguler' }));
-    const invoices = [...parsed.invoices];
-    INITIAL_DATA.students
-      .filter((student) => !existingStudents.has(student.id))
-      .forEach((student) => {
-        const tariff = sppTariffs.find((item) => item.status === 'Aktif' && item.scheme === (student.paymentScheme || 'Reguler'));
-        const invoiceExists = invoices.some((invoice) => invoice.studentId === student.id && invoice.month === DEMO_PERIOD.month && invoice.year === DEMO_PERIOD.year);
-        if (!tariff || invoiceExists) return;
-        invoices.push({
-          id: `inv-roster-${student.id}`,
-          studentId: student.id,
-          month: DEMO_PERIOD.month,
-          year: DEMO_PERIOD.year,
-          schoolYear: tariff.schoolYear,
-          amount: tariff.amount,
-          paidAmount: 0,
-          status: 'unpaid',
-        });
-      });
-    const migrated = {
-      ...parsed,
-      teachers: Array.isArray(parsed.teachers) ? parsed.teachers : INITIAL_DATA.teachers,
-      classes: [
-        ...INITIAL_DATA.classes,
-        ...parsed.classes.filter((klass) => !legacyClassIds.has(klass.id) && !INITIAL_DATA.classes.some((item) => item.id === klass.id)),
-      ],
-      students: [...students, ...additionalStudents],
-      sppTariffs,
-      invoices,
-      transactions: parsed.transactions.map((transaction) => ({ ...transaction, method: normalizePaymentMethod(transaction.method) })),
-    };
-
-    if (window.localStorage.getItem(ROSTER_MIGRATION_KEY) !== 'complete') {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-        window.localStorage.setItem(ROSTER_MIGRATION_KEY, 'complete');
-      } catch { /* The migrated roster remains available in memory if storage is unavailable. */ }
-    }
-    return includeDemoThreeMonthArrears(migrated);
-  } catch {
-    return null;
-  }
-}
-
-function loadAdminProfile() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(PROFILE_KEY) || 'null');
-    return saved && typeof saved.name === 'string' && typeof saved.email === 'string'
-      ? { ...saved, defaultPaymentMethod: normalizePaymentMethod(saved.defaultPaymentMethod || 'Tunai') }
-      : { name: 'Bendahara MA', email: 'bendahara@example.test', defaultPaymentMethod: 'Tunai' };
-  } catch {
-    return { name: 'Bendahara MA', email: 'bendahara@example.test', defaultPaymentMethod: 'Tunai' };
-  }
-}
-
 export function DataProvider({ children }) {
-  const [data, setData] = useState(() => includeDemoThreeMonthArrears(loadSavedData() || structuredClone(INITIAL_DATA)));
-  const [accounts, setAccounts] = useState(loadAccounts);
-  const [adminProfile, setAdminProfile] = useState(loadAdminProfile);
-  const dataRef = useRef(data);
-  dataRef.current = data;
+  const [data, setData] = useState(emptyData);
+  const [accounts, setAccounts] = useState([]);
+  const [adminProfile, setAdminProfile] = useState(emptyProfile);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch { /* Storage may be unavailable in private browsing. */ }
-  }, [data]);
-  useEffect(() => {
-    try { window.localStorage.setItem(PROFILE_KEY, JSON.stringify(adminProfile)); } catch { /* Storage may be unavailable in private browsing. */ }
-  }, [adminProfile]);
-  useEffect(() => {
-    try { window.localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch { /* Storage may be unavailable in private browsing. */ }
-  }, [accounts]);
+  const refresh = async () => {
+    setLoading(true);
+    try { setData(await loadData()); setError(''); }
+    catch (cause) { setError(cause.message); }
+    finally { setLoading(false); }
+  };
+  const refreshAdminData = async () => {
+    const [settings, userData] = await Promise.all([apiRequest('/settings'), listAll('/users')]);
+    setAdminProfile({ ...emptyProfile, ...settings });
+    setAccounts(userData.map((account) => ({ ...account, name: account.displayName })));
+  };
+  const refreshWhatsAppMessages = useCallback(async () => {
+    const waMessages = await listAll('/wa-messages');
+    setData((current) => ({ ...current, waMessages }));
+  }, []);
+  useEffect(() => { refresh(); }, []);
 
   const actions = useMemo(() => ({
-    saveStudent(student) {
-      setData((current) => {
-        const exists = current.students.some((item) => item.id === student.id);
-        if (exists) {
-          return { ...current, students: current.students.map((item) => item.id === student.id ? student : item) };
-        }
-        const newStudent = { ...student, paymentScheme: student.paymentScheme || 'Reguler', id: makeId('student') };
-        const tariff = current.sppTariffs.find((item) => item.status === 'Aktif'
-          && (item.scheme || 'Reguler') === newStudent.paymentScheme);
-        const invoices = tariff ? [...current.invoices, {
-          id: makeId('invoice'), studentId: newStudent.id,
-          month: DEMO_PERIOD.month, year: DEMO_PERIOD.year,
-          schoolYear: tariff.schoolYear, amount: tariff.amount, status: 'unpaid',
-        }] : current.invoices;
-        return { ...current, students: [...current.students, newStudent], invoices };
-      });
+    async saveStudent(student) {
+      const body = { nis: student.nis, name: student.name, classId: student.classId, parentWhatsapp: student.parentWhatsapp, status: student.status, paymentScheme: student.paymentScheme || 'Reguler' };
+      if (student.id) await api.update(`/students/${encodeURIComponent(student.id)}`, body);
+      else await api.create('/students', body);
+      await refresh();
     },
-    deleteStudent(id) {
-      setData((current) => {
-        const invoiceIds = new Set(current.invoices.filter((item) => item.studentId === id).map((item) => item.id));
-        return {
-          ...current,
-          students: current.students.filter((item) => item.id !== id),
-          invoices: current.invoices.filter((item) => item.studentId !== id),
-          transactions: current.transactions.filter((item) => item.studentId !== id && !invoiceIds.has(item.invoiceId)),
-        };
-      });
+    async deleteStudent(id) { await api.remove(`/students/${encodeURIComponent(id)}`); await refresh(); },
+    async saveClass(klass) {
+      const body = { name: klass.name, homeroomTeacher: klass.homeroomTeacher || '' };
+      if (klass.id) await api.update(`/classes/${encodeURIComponent(klass.id)}`, body);
+      else await api.create('/classes', body);
+      await refresh();
     },
-    saveClass(klass) {
-      setData((current) => {
-        const exists = current.classes.some((item) => item.id === klass.id);
-        return {
-          ...current,
-          classes: exists
-            ? current.classes.map((item) => item.id === klass.id ? klass : item)
-            : [...current.classes, { ...klass, id: makeId('class') }],
-        };
-      });
+    async deleteClass(id) { await api.remove(`/classes/${encodeURIComponent(id)}`); await refresh(); },
+    async saveTariff(tariff) {
+      const body = { schoolYear: tariff.schoolYear, amount: Number(tariff.amount), status: tariff.status || 'Aktif', scheme: tariff.scheme || 'Reguler' };
+      if (tariff.id) await api.update(`/tariffs/${encodeURIComponent(tariff.id)}`, body);
+      else await api.create('/tariffs', body);
+      await refresh();
     },
-    deleteClass(id) {
-      setData((current) => ({ ...current, classes: current.classes.filter((item) => item.id !== id) }));
-    },
-    saveTariff(tariff) {
-      setData((current) => {
-        const exists = current.sppTariffs.some((item) => item.id === tariff.id);
-        const nextTariffs = exists
-          ? current.sppTariffs.map((item) => item.id === tariff.id ? tariff : item)
-          : [...current.sppTariffs, { ...tariff, id: makeId('tariff') }];
-        return {
-          ...current,
-        sppTariffs: nextTariffs.map((item) => ({
-            ...item,
-            scheme: item.scheme || 'Reguler',
-            status: item.schoolYear === tariff.schoolYear ? 'Aktif' : 'Arsip',
-          })),
-        };
-      });
-    },
-    deleteTariff(id) {
-      setData((current) => ({ ...current, sppTariffs: current.sppTariffs.filter((item) => item.id !== id) }));
-    },
-    ensureInvoicesForPeriod({ month, year }) {
-      if (!Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(year)) return { created: 0, missingTariff: 0 };
+    async deleteTariff(id) { await api.remove(`/tariffs/${encodeURIComponent(id)}`); await refresh(); },
+    async ensureInvoicesForPeriod({ month, year }) {
       const academicStart = month >= 7 ? year : year - 1;
-      const schoolYear = `${academicStart}/${academicStart + 1}`;
-      const current = dataRef.current;
-      const existingKeys = new Set(current.invoices.map((invoice) => `${invoice.studentId}-${invoice.month}-${invoice.year}`));
-      const invoices = [];
-      let missingTariff = 0;
-      current.students.filter((student) => student.status === 'Aktif').forEach((student) => {
-        const key = `${student.id}-${month}-${year}`;
-        if (existingKeys.has(key)) return;
-        const scheme = student.paymentScheme || 'Reguler';
-        const tariff = current.sppTariffs.find((item) => item.schoolYear === schoolYear && (item.scheme || 'Reguler') === scheme);
-        if (!tariff) { missingTariff += 1; return; }
-        invoices.push({ id: makeId('invoice'), studentId: student.id, month, year, schoolYear: tariff.schoolYear, amount: tariff.amount, paidAmount: 0, status: 'unpaid' });
-      });
-      if (invoices.length) {
-        const nextData = { ...current, invoices: [...current.invoices, ...invoices] };
-        dataRef.current = nextData;
-        setData(nextData);
+      try {
+        const result = await api.create('/invoices', { month, year, schoolYear: `${academicStart}/${academicStart + 1}` });
+        await refresh();
+        return {
+          created: Number(result?.createdCount || 0),
+          skipped: Number(result?.skippedCount || 0),
+          missingTariff: Number(result?.missingTariff || 0),
+          totalActive: Number(result?.totalActiveStudents || 0),
+          schoolYear: `${academicStart}/${academicStart + 1}`,
+        };
+      } catch (cause) {
+        if (/409|duplikat|sudah ada/i.test(cause.message)) {
+          return { created: 0, skipped: 0, missingTariff: 0, totalActive: 0, schoolYear: `${academicStart}/${academicStart + 1}` };
+        }
+        throw cause;
       }
-      return { created: invoices.length, missingTariff };
     },
-    recordPayment({ invoiceId, amount, date, method = 'Tunai' }) {
-      const current = dataRef.current;
-      const invoice = current.invoices.find((item) => item.id === invoiceId);
-      const parsedDate = new Date(`${date}T00:00:00`);
-      if (!invoice || !Number.isInteger(amount) || amount <= 0 || amount > getInvoiceBalance(invoice) || Number.isNaN(parsedDate.getTime())) return null;
-      const id = `TRX-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-      const paidAmount = getInvoicePaidAmount(invoice) + amount;
-      const nextData = {
-        ...current,
-        invoices: current.invoices.map((item) => item.id === invoiceId
-          ? { ...item, paidAmount, status: paidAmount >= item.amount ? 'paid' : 'partial' }
-          : item),
-        transactions: [...current.transactions, {
-          id, invoiceId, studentId: invoice.studentId, amount, date, status: 'Berhasil',
-          method: normalizePaymentMethod(method),
-          balanceAfter: Math.max(0, invoice.amount - paidAmount),
-        }],
+    async addRapelInvoices({ studentId, periods }) {
+      const result = await api.create('/invoices/rapel', { studentId, periods });
+      await refresh();
+      return {
+        created: (result?.results || []).filter((item) => item.status === 'created'),
+        duplicates: (result?.results || []).filter((item) => item.status === 'alreadyExists'),
+        missingTariff: (result?.results || []).filter((item) => item.status === 'missingTariff'),
       };
-      dataRef.current = nextData;
-      setData(nextData);
-      return id;
     },
-    recordRapelPayment({ payments, date, method = 'Tunai', recordedBy }) {
-      const current = dataRef.current;
-      const result = applyRapelPayments(current, {
-        payments, date, method: normalizePaymentMethod(method), recordedBy: recordedBy || 'Petugas demo',
-      });
-      if (!result) return null;
-      dataRef.current = result.data;
-      setData(result.data);
-      return result.transactionIds;
+    async recordPayment({ invoiceId, amount, date, method, idempotency }) {
+      if (!Number.isInteger(Number(amount)) || Number(amount) <= 0) return null;
+      let result;
+      try {
+        result = await api.create('/payments', { invoiceId, amount: Number(amount), date, method: PAYMENT_METHODS.includes(method) ? method : 'Tunai' }, { idempotencyKey: idempotency?.idempotencyKey });
+        clearPaymentIdempotencyKey(idempotency?.storageKey);
+      } catch (cause) {
+        if (cause.status >= 400 && cause.status < 500) clearPaymentIdempotencyKey(idempotency?.storageKey);
+        throw cause;
+      }
+      await refresh();
+      return result || null;
     },
-    saveTemplate(template) {
-      setData((current) => ({
-        ...current,
-        waTemplates: current.waTemplates.map((item) => item.id === template.id ? { ...item, name: template.name, body: template.body, status: 'Siap (Simulasi)' } : item),
-      }));
+    async recordRapelPayment({ payments, date, method, idempotency }) {
+      let result;
+      try {
+        result = await api.create('/payments/batch', {
+          payments: payments.map((payment) => ({ invoiceId: payment.invoiceId, amount: Number(payment.amount) })),
+          date,
+          method: PAYMENT_METHODS.includes(method) ? method : 'Tunai',
+        }, { idempotencyKey: idempotency?.idempotencyKey });
+        clearPaymentIdempotencyKey(idempotency?.storageKey);
+      } catch (cause) {
+        if (cause.status >= 400 && cause.status < 500) clearPaymentIdempotencyKey(idempotency?.storageKey);
+        throw cause;
+      }
+      await refresh();
+      return result?.items || [];
     },
-    sendWhatsAppSimulation({ studentId, templateId, templateName, recipient, body }) {
-      const message = {
-        id: makeId('wa'), studentId, templateId, templateName, recipient, body,
-        status: 'Terkirim (Simulasi)', createdAt: new Date().toISOString(),
-      };
-      setData((current) => ({ ...current, waMessages: [message, ...current.waMessages] }));
-      return message.id;
+    async saveTemplate(template) {
+      const body = { name: template.name, body: template.body, status: template.status || 'Aktif' };
+      if (template.id) await api.update(`/wa-templates/${encodeURIComponent(template.id)}`, body);
+      else await api.create('/wa-templates', body);
+      await refresh();
     },
-  }), []);
+    async sendWhatsApp({ studentId, templateId, invoiceId, transactionId }) {
+      if (!invoiceId) throw new Error('Pilih tagihan untuk notifikasi ini.');
+      const payload = { studentId, templateId, invoiceId, confirmed: true };
+      if (transactionId) payload.transactionId = transactionId;
+      const result = await api.create('/wa-messages/send', payload);
+      await refresh();
+      return result;
+    },
+    async sendWhatsAppSimulation({ studentId, templateId }) {
+      const invoice = data.invoices.find((item) => item.studentId === studentId && item.status !== 'paid');
+      if (!invoice) throw new Error('Tidak ada tagihan siswa yang dapat dipakai untuk pesan.');
+      await api.create('/wa-messages/simulate', { studentId, templateId, invoiceId: invoice.id });
+      await refresh();
+    },
+  }), [data]);
 
-  const updateDemoCredentials = (credentials) => setAccounts((current) => current.map((account) => account.id === 'account-admin'
-    ? { ...account, username: credentials.username.trim(), password: credentials.password || account.password }
-    : account));
-  const createTuAccount = (account) => setAccounts((current) => [...current, {
-    id: makeId('account-tu'), username: account.username.trim(), password: account.password,
-    name: account.name.trim(), role: 'tu',
-  }]);
-  const updateTuAccount = (accountId, values) => setAccounts((current) => current.map((account) => account.id === accountId && account.role === 'tu'
-    ? { ...account, username: values.username.trim(), name: values.name.trim(), password: values.password || account.password }
-    : account));
-  const deleteTuAccount = (accountId) => setAccounts((current) => current.filter((account) => account.id !== accountId || account.role !== 'tu'));
-  const updateAdminProfile = (profile) => setAdminProfile({ name: profile.name.trim(), email: profile.email.trim(), defaultPaymentMethod: PAYMENT_METHODS.includes(profile.defaultPaymentMethod) ? profile.defaultPaymentMethod : 'Tunai' });
-  const value = useMemo(() => ({ data, accounts, adminProfile, updateDemoCredentials, updateAdminProfile, createTuAccount, updateTuAccount, deleteTuAccount, ...actions }), [data, accounts, adminProfile, actions]);
+  const value = useMemo(() => ({ data, accounts, adminProfile, loading, error, refresh, refreshWhatsAppMessages, ...actions,
+    refreshAdminData,
+    updateAdminCredentials: async ({ username, password }) => {
+      const current = accounts.find((account) => account.role === 'admin');
+      if (!current) throw new Error('Akun admin tidak ditemukan.');
+      await api.update(`/users/${encodeURIComponent(current.id)}`, { username, ...(password ? { password } : {}) });
+      await refreshAdminData();
+    },
+    updateAdminProfile: async (profile) => {
+      const saved = await api.update('/settings', profile);
+      setAdminProfile(saved);
+    },
+    createTuAccount: async (account) => {
+      await api.create('/users', { username: account.username, password: account.password, displayName: account.name, role: 'tu' });
+      await refreshAdminData();
+    },
+    updateTuAccount: async (accountId, values) => {
+      await api.update(`/users/${encodeURIComponent(accountId)}`, { username: values.username, displayName: values.name, ...(values.password ? { password: values.password } : {}) });
+      await refreshAdminData();
+    },
+    deleteTuAccount: async (accountId) => {
+      await api.remove(`/users/${encodeURIComponent(accountId)}`);
+      await refreshAdminData();
+    },
+  }), [data, accounts, adminProfile, loading, error, refresh, refreshWhatsAppMessages, actions]);
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 

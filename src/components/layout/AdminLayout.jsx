@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import { useData } from '../../app/DataProvider';
+import Feedback from '../ui/Feedback';
 
 const getPageTitle = (pathname) => {
   switch (pathname) {
@@ -33,6 +35,7 @@ const getPageTitle = (pathname) => {
 };
 
 export default function AdminLayout({ onLogout, currentUser }) {
+  const { loading, error, refresh } = useData();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
   const pageTitle = getPageTitle(location.pathname);
@@ -52,6 +55,8 @@ export default function AdminLayout({ onLogout, currentUser }) {
           currentUser={currentUser}
         />
         <main className="page-container">
+          {loading && <p role="status">Memuat data dari server…</p>}
+          {error && <div><Feedback message={error} tone="error" /><button className="button button-secondary" type="button" onClick={refresh}>Coba lagi</button></div>}
           <Outlet />
         </main>
       </div>
