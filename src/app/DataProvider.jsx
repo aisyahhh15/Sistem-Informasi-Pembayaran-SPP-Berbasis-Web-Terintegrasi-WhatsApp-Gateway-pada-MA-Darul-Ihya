@@ -8,9 +8,16 @@ const emptyData = () => ({ students: [], classes: [], sppTariffs: [], invoices: 
 const emptyProfile = { name: 'Bendahara MA', email: '', defaultPaymentMethod: 'Tunai', acceptedPaymentMethods: ['Tunai', 'Transfer Bank'] };
 
 async function loadData() {
-  const [students, classes, sppTariffs, invoices, transactions, waTemplates, waMessages] = await Promise.all([
+  const [students, classes, sppTariffs, invoices, transactions] = await Promise.all([
     listAll('/students'), listAll('/classes'), listAll('/tariffs'), listAll('/invoices'),
-    listAll('/transactions'), listAll('/wa-templates'), listAll('/wa-messages'),
+    listAll('/transactions'),
+  ]);
+
+  // WhatsApp endpoints are intentionally admin-only. A 403 for Tata Usaha
+  // must not block loading the core student, invoice, and payment data.
+  const [waTemplates, waMessages] = await Promise.all([
+    listAll('/wa-templates').catch(() => []),
+    listAll('/wa-messages').catch(() => []),
   ]);
   const classById = new Map(classes.map((item) => [item.id, item]));
   return {
