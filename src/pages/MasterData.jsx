@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { GraduationCap, Users } from 'lucide-react';
+import { GraduationCap, Users, Wallet } from 'lucide-react';
 import { useData } from '../app/DataProvider';
 import './MasterData.css';
 
@@ -15,13 +15,18 @@ export default function MasterData({ currentUser }) {
           <span>Data Siswa</span>
           <span className="master-data-count">{data.students.length}</span>
         </NavLink>
-        {currentUser?.role === 'admin' && (
+        {true && (
           <NavLink to="/master/classes" className={({ isActive }) => `master-data-tab${isActive ? ' active' : ''}`}>
             <GraduationCap size={18} aria-hidden="true" />
             <span>Data Kelas</span>
             <span className="master-data-count">{data.classes.length}</span>
           </NavLink>
         )}
+        <NavLink to="/master/tariffs" className={({ isActive }) => `master-data-tab${isActive ? ' active' : ''}`}>
+          <Wallet size={18} aria-hidden="true" />
+          <span>Tarif SPP</span>
+          <span className="master-data-count">{data.sppTariffs.length}</span>
+        </NavLink>
       </nav>
       <Outlet />
     </section>
