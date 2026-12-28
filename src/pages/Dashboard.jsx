@@ -23,8 +23,11 @@ export default function Dashboard({ currentUser }) {
   const unpaidInvoices = invoices.filter((item) => getInvoiceBalance(item) > 0);
   const paidStudentIds = new Set(invoices.filter((item) => getInvoiceBalance(item) === 0).map((item) => item.studentId));
   const studentsWithOpenInvoices = new Set(invoices.filter((item) => getInvoiceBalance(item) > 0).map((item) => item.studentId));
-  const unpaidStudentCount = data.students.filter((student) => !paidStudentIds.has(student.id) || studentsWithOpenInvoices.has(student.id)).length;
-  const studentsWithoutInvoice = data.students.filter((student) => !invoices.some((item) => item.studentId === student.id)).length;
+  const invoicedStudentIds = new Set(invoices.map((item) => item.studentId));
+  const unpaidStudentCount = [...studentsWithOpenInvoices].filter((id) => studentById[id]).length;
+  const paidStudentCount = [...paidStudentIds].filter((id) => studentById[id] && !studentsWithOpenInvoices.has(id)).length;
+  const invoicedStudentCount = [...invoicedStudentIds].filter((id) => studentById[id]).length;
+  const studentsWithoutInvoice = data.students.filter((student) => !invoicedStudentIds.has(student.id)).length;
   const openInvoicesAllPeriods = data.invoices.filter((item) => getInvoiceBalance(item) > 0);
   const arrearsTotal = data.invoices.reduce((sum, item) => sum + getInvoiceBalance(item), 0);
   const periodTransactions = data.transactions.filter((item) => {
@@ -51,13 +54,12 @@ export default function Dashboard({ currentUser }) {
     total: data.invoices.filter((invoice) => invoice.month === period.month && invoice.year === period.year).reduce((sum, invoice) => sum + getInvoiceBalance(invoice), 0),
   }));
   const totalArrearsMonths = new Set(openInvoicesAllPeriods.map((invoice) => `${invoice.year}-${invoice.month}`)).size;
-  const paidStudentCount = data.students.length - unpaidStudentCount;
-  const percentPaid = data.students.length ? Math.round((paidStudentCount / data.students.length) * 100) : 0;
+  const percentPaid = invoicedStudentCount ? Math.round((paidStudentCount / invoicedStudentCount) * 100) : 0;
   const metrics = [
     { label: 'Total Siswa', value: data.students.length, note: `${data.classes.length} kelas terdaftar`, icon: Users },
     { label: 'Pembayaran Bulan Ini', value: formatRupiah(income), note: `${periodTransactions.length} transaksi · ${currentPeriod.label}`, icon: Wallet },
     { label: 'Sudah Membayar', value: `${paidStudentCount} siswa`, note: `${percentPaid}% dari ${data.students.length} siswa`, icon: ReceiptText },
-    { label: 'Belum Membayar', value: `${unpaidStudentCount} siswa`, note: `${unpaidInvoices.length} tagihan belum lunas · ${studentsWithoutInvoice} belum ditagih`, icon: GraduationCap },
+    { label: 'Belum Lunas', value: `${unpaidStudentCount} siswa`, note: `${unpaidInvoices.length} tagihan terbuka · ${studentsWithoutInvoice} belum ditagih`, icon: GraduationCap },
     { label: 'Total Tunggakan', value: formatRupiah(arrearsTotal), note: `${new Set(openInvoicesAllPeriods.map((item) => item.studentId)).size} siswa · semua periode`, icon: AlertTriangle },
   ];
   const greetingName = currentUser?.role === 'admin' ? adminProfile.name.split(',')[0] : 'Tata Usaha';
@@ -101,8 +103,8 @@ export default function Dashboard({ currentUser }) {
 
       <article className="dashboard-card dashboard-payment-summary">
         <div className="dashboard-section-heading"><div><h3>Status Tagihan</h3><p className="dashboard-card-subtitle">Periode {currentPeriod.label}</p></div><Link className="dashboard-text-link" to="/arrears">Lihat tunggakan <ArrowRight size={14} /></Link></div>
-        <div className="payment-progress" aria-label={`${paidInvoices.length} dari ${invoices.length} tagihan lunas`}><div style={{ width: `${percentPaid}%` }} /></div>
-        <div className="payment-progress-label"><strong>{percentPaid}% lunas</strong><span>{paidStudentCount} dari {data.students.length} siswa</span></div>
+        <div className="payment-progress" aria-label={`${paidStudentCount} dari ${invoicedStudentCount} siswa yang sudah ditagih telah lunas`}><div style={{ width: `${percentPaid}%` }} /></div>
+        <div className="payment-progress-label"><strong>{percentPaid}% lunas</strong><span>{paidStudentCount} dari {invoicedStudentCount} siswa yang sudah ditagih</span></div>
         <div className="payment-status-rows">
           <div><span><i className="legend-dot paid-dot" />Lunas</span><strong>{paidStudentCount}</strong></div>
           <div><span><i className="legend-dot due-dot" />Belum lunas</span><strong>{unpaidStudentCount}</strong></div>
@@ -124,10 +126,12 @@ export default function Dashboard({ currentUser }) {
       <article className="dashboard-card dashboard-arrears-card">
         <div className="dashboard-section-heading"><div><h3>Tunggakan</h3><p className="dashboard-card-subtitle">Tagihan yang masih memiliki sisa</p></div><span className="dashboard-count-pill">{openInvoicesAllPeriods.length} periode</span></div>
         <div className="dashboard-arrears-list">{arrears.map(({ studentId, invoices: studentInvoices, total }) => { const student = studentById[studentId]; return <div className="dashboard-arrears-row" key={studentId}><div className="dashboard-arrears-icon"><AlertTriangle size={16} /></div><div className="dashboard-arrears-person"><strong>{student?.name || 'Siswa'}</strong><span>{classById[student?.classId] || 'Kelas —'} · {studentInvoices.length} bulan: {studentInvoices.map((item) => formatPeriod(item.month, item.year)).join(', ')}</span></div><strong className="dashboard-arrears-amount">{formatRupiah(total)}</strong></div>; })}
-          {!arrears.length && <p className="table-empty">Tidak ada tunggakan.</p>}
+          {!arrears.length && <p className="table-empty">Tidak ada tagihan dengan saldo tertunggak.</p>}
         </div>
-        <div className="table-caption">{new Set(data.invoices.filter((item) => getInvoiceBalance(item) > 0).map((item) => item.studentId)).size} siswa · {totalArrearsMonths} bulan tunggakan · Kelas: {arrearsByClass.map((item) => `${item.name}: ${formatRupiah(item.total)}`).join(' · ') || '—'} · Periode: {arrearsByMonth.map((item) => `${formatPeriod(item.month, item.year)}: ${formatRupiah(item.total)}`).join(' · ') || '—'}</div>
+        <div className="table-caption">{new Set(openInvoicesAllPeriods.map((item) => item.studentId)).size} siswa · {totalArrearsMonths} bulan tunggakan · Kelas: {arrearsByClass.map((item) => `${item.name}: ${formatRupiah(item.total)}`).join(' · ') || '—'} · Periode: {arrearsByMonth.map((item) => `${formatPeriod(item.month, item.year)}: ${formatRupiah(item.total)}`).join(' · ') || '—'}</div>
+        {studentsWithoutInvoice > 0 && <p className="table-caption">{studentsWithoutInvoice} siswa belum memiliki tagihan periode {currentPeriod.label}. Buat tagihan agar status pembayarannya dapat dipantau.</p>}
         <Link className="button button-secondary dashboard-arrears-link" to="/arrears">Kelola data tunggakan <ArrowRight size={15} /></Link>
+        {studentsWithoutInvoice > 0 && <Link className="button button-secondary dashboard-arrears-link" to="/payments/new">Buat tagihan periode ini <ArrowRight size={15} /></Link>}
       </article>
     </section>
   </div>;
