@@ -9,7 +9,7 @@ import { displayTransactionNumber } from '../utils/transactionNumber';
 
 const shortMonth = (month, year) => new Date(year, month - 1, 1).toLocaleDateString('id-ID', { month: 'short' });
 
-export default function Dashboard() {
+export default function Dashboard({ currentUser }) {
   const { data, adminProfile } = useData();
   const currentPeriod = getCurrentPeriod();
   const months = Array.from({ length: 6 }, (_, index) => {
@@ -54,7 +54,7 @@ export default function Dashboard() {
     { label: 'Belum Membayar', value: `${unpaidInvoices.length} siswa`, note: `Tagihan ${currentPeriod.label}`, icon: GraduationCap },
     { label: 'Total Tunggakan', value: formatRupiah(arrearsTotal), note: `${new Set(data.invoices.filter((item) => getInvoiceBalance(item) > 0).map((item) => item.studentId)).size} siswa · semua periode`, icon: AlertTriangle },
   ];
-  const greetingName = adminProfile.name.split(',')[0];
+  const greetingName = currentUser?.role === 'admin' ? adminProfile.name.split(',')[0] : (currentUser?.name || currentUser?.displayName || 'Tata Usaha');
   const today = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return <div className="dashboard-page">
