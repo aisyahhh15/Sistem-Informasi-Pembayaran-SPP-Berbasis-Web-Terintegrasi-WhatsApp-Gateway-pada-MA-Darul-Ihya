@@ -50,7 +50,7 @@ export default function Dashboard({ currentUser }) {
     month: period.month, year: period.year,
     total: data.invoices.filter((invoice) => invoice.month === period.month && invoice.year === period.year).reduce((sum, invoice) => sum + getInvoiceBalance(invoice), 0),
   }));
-  const totalArrearsMonths = openInvoicesAllPeriods.length;
+  const totalArrearsMonths = new Set(openInvoicesAllPeriods.map((invoice) => `${invoice.year}-${invoice.month}`)).size;
   const paidStudentCount = data.students.length - unpaidStudentCount;
   const percentPaid = data.students.length ? Math.round((paidStudentCount / data.students.length) * 100) : 0;
   const metrics = [
@@ -71,7 +71,7 @@ export default function Dashboard({ currentUser }) {
       <div className="dashboard-welcome-copy">
         <span className="dashboard-date"><CalendarDays size={14} />{today} <span aria-hidden="true">·</span> Periode {currentPeriod.label}</span>
         <h2>Ahlan wa Sahlan, {greetingName}</h2>
-        <p>{percentPaid}% tagihan periode ini telah lunas. Pantau transaksi, periksa tunggakan, dan kelola pembayaran dari satu halaman.</p>
+        <p>{percentPaid}% siswa telah melunasi tagihan periode ini. Pantau transaksi, periksa tunggakan, dan kelola pembayaran dari satu halaman.</p>
       </div>
       <div className="dashboard-welcome-actions">
         <Link className="button button-light" to="/reports">Lihat Laporan <ArrowRight size={16} /></Link>
