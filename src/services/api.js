@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'https://spp-api-production.up.railway.app/api/v1').replace(/\/$/, '');
 const TOKEN_KEY = 'ma-darul-ihya-access-token';
 
 export const getAccessToken = () => window.sessionStorage.getItem(TOKEN_KEY);
