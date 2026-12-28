@@ -58,8 +58,8 @@ function ApplicationRoutes() {
           <Route index element={<Navigate to="students" replace />} />
           <Route path="students" element={<Students />} />
           <Route path="classes" element={<Classes readOnly={currentUser?.role !== 'admin'} />} />
+          <Route path="tariffs" element={<SPP readOnly={currentUser?.role !== 'admin'} />} />
         </Route>
-        <Route path="tariffs" element={<SPP readOnly />} />
         <Route path="payments/new" element={<Payments />} />
         <Route path="payments/history" element={<History />} />
         <Route path="arrears" element={<Arrears />} />
