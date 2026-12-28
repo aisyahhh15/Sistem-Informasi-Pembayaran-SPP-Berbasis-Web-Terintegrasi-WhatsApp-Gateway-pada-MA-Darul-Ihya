@@ -21,7 +21,7 @@ function isValidAcademicYear(value) {
   return start >= 2000 && start <= 2100 && end === start + 1;
 }
 
-export default function SPP() {
+export default function SPP({ readOnly = false }) {
   const { data, saveTariff, deleteTariff } = useData();
   const toast = useToast();
   const [dialog, setDialog] = useState(null);
@@ -189,13 +189,13 @@ export default function SPP() {
         <div>
           <div className="spp-title-line">
             <span className="spp-title-icon"><Wallet size={21} /></span>
-            <h1>Edit Tarif dan Skema</h1>
+            <h1>{readOnly ? 'Informasi Tarif SPP' : 'Edit Tarif dan Skema'}</h1>
           </div>
-          <p>Kelola nominal SPP berdasarkan tahun ajaran. Tarif yang sudah dipakai pada tagihan akan tetap tersimpan sebagai nilai historis.</p>
+          <p>{readOnly ? 'Lihat tarif SPP berdasarkan tahun ajaran dan skema. Perubahan tarif hanya dapat dilakukan Bendahara.' : 'Kelola nominal SPP berdasarkan tahun ajaran. Tarif yang sudah dipakai pada tagihan akan tetap tersimpan sebagai nilai historis.'}</p>
         </div>
-        <button className="button button-primary" onClick={() => openDialog({ schoolYear: `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`, scheme: activeSchemes[0], amount: 250000 })}>
+        {!readOnly && <button className="button button-primary" onClick={() => openDialog({ schoolYear: `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`, scheme: activeSchemes[0], amount: 250000 })}>
           <Plus size={17} /> Tambah Tarif SPP
-        </button>
+        </button>}
       </header>
 
       <Feedback message={feedback} tone={feedbackTone} />
@@ -228,7 +228,7 @@ export default function SPP() {
           <div className="spp-panel-heading">
             <div>
               <h2 id="spp-tariff-title">Daftar Tarif SPP</h2>
-              <p>Atur nominal tarif untuk tahun ajaran.</p>
+              <p>{readOnly ? 'Daftar tarif tersimpan untuk referensi.' : 'Atur nominal tarif untuk tahun ajaran.'}</p>
             </div>
             <span className="spp-record-count">{data.sppTariffs.length} tarif</span>
           </div>
@@ -249,7 +249,7 @@ export default function SPP() {
 
           <div className="spp-table-scroll">
             <table className="spp-table">
-              <thead><tr><th>Tahun ajaran</th><th>Skema pembayaran</th><th>Nominal per bulan</th><th>Status</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>Tahun ajaran</th><th>Skema pembayaran</th><th>Nominal per bulan</th><th>Status</th>{!readOnly && <th>Aksi</th>}</tr></thead>
               <tbody>
                 {visibleTariffs.map((tariff) => (
                   <tr key={tariff.id}>
@@ -257,14 +257,14 @@ export default function SPP() {
                     <td><span className={`spp-scheme-badge scheme-${(tariff.scheme || 'Reguler').toLowerCase().replaceAll(' ', '-')}`}>{tariff.scheme || 'Reguler'}</span></td>
                     <td className="spp-amount-cell">{formatRupiah(tariff.amount)}</td>
                     <td><span className={`spp-status${tariff.status === 'Aktif' ? ' is-active' : ''}`}><CheckCircle2 size={13} />{tariff.status}</span></td>
-                    <td><div className="spp-row-actions"><button type="button" className="table-action" onClick={() => openDialog(tariff)}>Edit</button><button type="button" className="table-action danger" onClick={() => setPendingDelete(tariff)}>Hapus</button></div></td>
+                    {!readOnly && <td><div className="spp-row-actions"><button type="button" className="table-action" onClick={() => openDialog(tariff)}>Edit</button><button type="button" className="table-action danger" onClick={() => setPendingDelete(tariff)}>Hapus</button></div></td>}
                   </tr>
                 ))}
-                {!visibleTariffs.length && <tr><td className="spp-empty" colSpan="5">{data.sppTariffs.length ? 'Tidak ada tarif yang cocok.' : 'Belum ada tarif. Tambahkan tarif agar tagihan siswa baru dapat dibuat.'}</td></tr>}
+                {!visibleTariffs.length && <tr><td className="spp-empty" colSpan={readOnly ? 4 : 5}>{data.sppTariffs.length ? 'Tidak ada tarif yang cocok.' : 'Belum ada tarif. Tambahkan tarif agar tagihan siswa baru dapat dibuat.'}</td></tr>}
               </tbody>
             </table>
           </div>
-          <footer className="spp-table-footer">Menampilkan {visibleTariffs.length} dari {data.sppTariffs.length} tarif. Perubahan hanya berlaku untuk tagihan baru.</footer>
+          <footer className="spp-table-footer">Menampilkan {visibleTariffs.length} dari {data.sppTariffs.length} tarif. {readOnly ? 'Mode hanya lihat.' : 'Perubahan hanya berlaku untuk tagihan baru.'}</footer>
         </section>
 
         <aside className="spp-scheme-panel" aria-labelledby="spp-scheme-title">

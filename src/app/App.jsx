@@ -57,9 +57,9 @@ function ApplicationRoutes() {
         <Route path="master" element={<MasterData currentUser={currentUser} />}>
           <Route index element={<Navigate to="students" replace />} />
           <Route path="students" element={<Students />} />
-          <Route path="classes" element={<RoleGate currentUser={currentUser} allowed={['admin']}><Classes /></RoleGate>} />
+          <Route path="classes" element={<Classes readOnly={currentUser?.role !== 'admin'} />} />
+          <Route path="tariffs" element={<SPP readOnly={currentUser?.role !== 'admin'} />} />
         </Route>
-        <Route path="spp" element={<RoleGate currentUser={currentUser} allowed={['admin']}><SPP /></RoleGate>} />
         <Route path="payments/new" element={<Payments />} />
         <Route path="payments/history" element={<History />} />
         <Route path="arrears" element={<Arrears />} />

@@ -7,7 +7,7 @@ import Feedback from '../components/ui/Feedback';
 import { useToast } from '../components/ui/ToastProvider';
 import { useData } from '../app/DataProvider';
 
-export default function Classes() {
+export default function Classes({ readOnly = false }) {
   const { data, saveClass, deleteClass } = useData();
   const toast = useToast();
   const [dialog, setDialog] = useState(null);
@@ -76,15 +76,15 @@ export default function Classes() {
 
   return (
     <div>
-      <PageHeader title="Data Kelas" description="Atur daftar kelas dan wali kelas." action={<button className="button button-primary" onClick={() => openDialog({})}><Plus size={17} /> Tambah Kelas</button>} />
+      <PageHeader title="Data Kelas" description={readOnly ? 'Lihat daftar kelas dan wali kelas. Hak perubahan hanya untuk Bendahara.' : 'Atur daftar kelas dan wali kelas.'} action={!readOnly ? <button className="button button-primary" onClick={() => openDialog({})}><Plus size={17} /> Tambah Kelas</button> : null} />
       <Feedback message={feedback} tone={feedbackTone} />
       <div className="table-card">
         <div className="table-scroll"><table className="data-table">
-          <thead><tr><th>Nama kelas</th><th>Wali kelas</th><th>Jumlah siswa</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Nama kelas</th><th>Wali kelas</th><th>Jumlah siswa</th><th>{readOnly ? 'Informasi' : 'Aksi'}</th></tr></thead>
           <tbody>
             {data.classes.map((klass) => (
               <tr key={klass.id}><td className="cell-primary">{klass.name}</td><td>{klass.homeroomTeacher || 'Belum ditentukan'}</td><td>{countFor(klass.id)} siswa</td>
-                <td><div className="table-actions"><button className="table-action" onClick={() => openDialog(klass)}>Edit</button><button className="table-action danger" onClick={() => handleDelete(klass)}>Hapus</button></div></td></tr>
+                <td>{readOnly ? 'Hanya lihat' : <div className="table-actions"><button className="table-action" onClick={() => openDialog(klass)}>Edit</button><button className="table-action danger" onClick={() => handleDelete(klass)}>Hapus</button></div>}</td></tr>
             ))}
             {!data.classes.length && <tr><td className="table-empty" colSpan="4">Belum ada kelas. Tambahkan kelas agar data siswa dapat dikelola.</td></tr>}
           </tbody>
