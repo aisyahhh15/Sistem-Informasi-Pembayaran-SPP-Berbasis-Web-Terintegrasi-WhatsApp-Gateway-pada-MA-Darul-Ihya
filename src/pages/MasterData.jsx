@@ -15,13 +15,12 @@ export default function MasterData({ currentUser }) {
           <span>Data Siswa</span>
           <span className="master-data-count">{data.students.length}</span>
         </NavLink>
-        {true && (
+        {
           <NavLink to="/master/classes" className={({ isActive }) => `master-data-tab${isActive ? ' active' : ''}`}>
             <GraduationCap size={18} aria-hidden="true" />
             <span>Data Kelas</span>
             <span className="master-data-count">{data.classes.length}</span>
           </NavLink>
-        )}
         <NavLink to="/master/tariffs" className={({ isActive }) => `master-data-tab${isActive ? ' active' : ''}`}>
           <Wallet size={18} aria-hidden="true" />
           <span>Tarif SPP</span>
