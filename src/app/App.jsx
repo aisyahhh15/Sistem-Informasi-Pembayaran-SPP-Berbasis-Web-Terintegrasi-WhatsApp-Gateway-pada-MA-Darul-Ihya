@@ -51,7 +51,7 @@ function ApplicationRoutes() {
     <Routes>
       <Route path="/login" element={currentUser ? <Navigate to="/" replace /> : <Login onLogin={setCurrentUser} />} />
       <Route path="/" element={currentUser ? <AdminLayout currentUser={currentUser} onLogout={logout} /> : <Navigate to="/login" replace />}>
-        <Route index element={<Dashboard />} />
+        <Route index element={<Dashboard currentUser={currentUser} />} />
         <Route path="students" element={<Navigate to="/master/students" replace />} />
         <Route path="classes" element={<RoleGate currentUser={currentUser} allowed={['admin']}><Navigate to="/master/classes" replace /></RoleGate>} />
         <Route path="master" element={<MasterData currentUser={currentUser} />}>
