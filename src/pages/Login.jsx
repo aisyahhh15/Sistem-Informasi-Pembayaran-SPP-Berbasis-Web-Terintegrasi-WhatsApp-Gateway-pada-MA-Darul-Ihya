@@ -137,7 +137,7 @@ export default function Login({ onLogin }) {
                     onClick={() => setShowPassword((visible) => !visible)}
                     type="button"
                   >
-                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                    {showPassword ? <Eye size={19} /> : <EyeOff size={19} />}
                   </button>
                 </div>
               </div>
