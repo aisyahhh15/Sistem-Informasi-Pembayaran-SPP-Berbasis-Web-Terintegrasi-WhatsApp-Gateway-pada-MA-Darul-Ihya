@@ -127,3 +127,14 @@
 @media (prefers-reduced-motion: reduce) {
   .login-role-option, .login-input-wrap, .login-submit-btn { transition: none; }
 }
+
+
+.login-forgot-row { display: flex; justify-content: flex-end; margin-top: -3px; }
+.login-text-btn { width: fit-content; color: var(--primary-700); font-size: 12px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.login-text-btn:hover { color: var(--primary-600); }
+.login-back-btn { display: inline-flex; align-items: center; gap: 7px; width: fit-content; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.login-back-btn:hover { color: var(--primary-700); }
+.login-reset-heading h3 { color: var(--text-primary); font-size: 19px; letter-spacing: -.02em; }
+.login-reset-heading p { margin-top: 6px; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+.login-reset-form { display: flex; flex-direction: column; gap: 13px; }
+.login-reset-form .login-submit-btn:disabled { cursor: not-allowed; opacity: .65; }
