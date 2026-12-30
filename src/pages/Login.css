@@ -140,3 +140,19 @@
 @media (prefers-reduced-motion: reduce) {
   .login-role-option, .login-input-wrap, .login-submit-btn { transition: none; }
 }
+
+/* Additive password-reset styles; original login styles remain intact. */
+.login-form-card { position: relative; }
+.login-forgot-row { display: flex; justify-content: flex-end; margin-top: -4px; }
+.login-forgot-link { color: var(--primary-700); font-size: 12px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.login-forgot-link:hover { color: var(--primary-600); }
+.login-reset-panel { position: absolute; z-index: 5; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 22px; overflow-y: auto; background: var(--surface); }
+.login-reset-back { align-self: flex-start; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.login-reset-back:hover { color: var(--primary-700); }
+.login-reset-title h3 { color: var(--text-primary); font-size: 20px; letter-spacing: -.025em; }
+.login-reset-title p { margin-top: 7px; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+.login-reset-form { display: flex; flex-direction: column; gap: 11px; }
+.login-reset-form label { margin-bottom: -5px; color: var(--text-primary); font-size: 12px; font-weight: 650; }
+.login-reset-form input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid #cbd5ce; border-radius: 9px; color: var(--text-primary); background: #fff; font-size: 13px; }
+.login-reset-form input:focus { outline: 3px solid rgba(22,131,74,.14); border-color: var(--primary-600); }
+.login-reset-form .login-submit-btn:disabled { cursor: not-allowed; opacity: .65; }
