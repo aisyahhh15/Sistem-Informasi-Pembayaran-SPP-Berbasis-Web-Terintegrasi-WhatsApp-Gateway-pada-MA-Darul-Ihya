@@ -200,7 +200,7 @@ export default function Login({ onLogin }) {
                       <label htmlFor="reset-otp">Kode OTP</label>
                       <div className="login-input-wrap">
                         <LockKeyhole size={19} aria-hidden="true" />
-                        <input id="reset-otp" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="6 digit kode OTP" required minLength={6} maxLength={6} />
+                        <input id="reset-otp" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6 digit kode OTP" required minLength={6} maxLength={6} />
                       </div>
                     </div>
                     <div className="login-field">
