@@ -36,7 +36,8 @@ export default function Login({ onLogin }) {
     setResetMessage('');
     setResetLoading(true);
     try {
-      const apiBase = (import.meta.env.VITE_API_BASE_URL || 'https://spp-api-production.up.railway.app/api/v1').replace(/\\/$/, '');
+      const apiBaseValue = import.meta.env.VITE_API_BASE_URL || 'https://spp-api-production.up.railway.app/api/v1';
+      const apiBase = apiBaseValue.endsWith('/') ? apiBaseValue.slice(0, -1) : apiBaseValue;
       const response = await fetch(`${apiBase}/auth/password-reset/request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -59,7 +60,8 @@ export default function Login({ onLogin }) {
     setResetMessage('');
     setResetLoading(true);
     try {
-      const apiBase = (import.meta.env.VITE_API_BASE_URL || 'https://spp-api-production.up.railway.app/api/v1').replace(/\\/$/, '');
+      const apiBaseValue = import.meta.env.VITE_API_BASE_URL || 'https://spp-api-production.up.railway.app/api/v1';
+      const apiBase = apiBaseValue.endsWith('/') ? apiBaseValue.slice(0, -1) : apiBaseValue;
       const response = await fetch(`${apiBase}/auth/password-reset/confirm`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
