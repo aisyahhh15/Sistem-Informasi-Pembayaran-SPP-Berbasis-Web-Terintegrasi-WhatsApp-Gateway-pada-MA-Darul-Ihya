@@ -94,25 +94,39 @@ export default function Login({ onLogin }) {
     setResetError('');
   };
 
-  const handleLogin = (event) => {
+  const handleLogin = async (event) => {
     event.preventDefault();
+    setError('');
     const formData = new FormData(event.currentTarget);
     const username = formData.get('username')?.toString().trim() || '';
     const password = formData.get('password')?.toString() || '';
-    const account = accounts.find((item) =>
-      item.username.toLocaleLowerCase('id-ID') === username.toLocaleLowerCase('id-ID')
-      && item.password === password
-      && item.role === selectedRole,
-    );
-
-    if (!account) {
-      setError('Periksa kembali username, kata sandi, dan peran yang dipilih.');
-      return;
+    try {
+      const apiBaseValue = import.meta.env.VITE_API_BASE_URL || 'https://spp-api-production.up.railway.app/api/v1';
+      const apiBase = apiBaseValue.endsWith('/') ? apiBaseValue.slice(0, -1) : apiBaseValue;
+      const response = await fetch(`${apiBase}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload.success === false || !payload.data?.accessToken || !payload.data?.user) {
+        throw new Error(payload.message || 'Username atau password tidak valid.');
+      }
+      const user = payload.data.user;
+      if (user.role !== selectedRole) {
+        throw new Error('Akun ini tidak memiliki peran yang dipilih.');
+      }
+      onLogin({
+        id: user.id,
+        username: user.username,
+        name: user.displayName,
+        role: user.role,
+        accessToken: payload.data.accessToken,
+      });
+      navigate('/');
+    } catch (loginError) {
+      setError(loginError.message || 'Tidak dapat menghubungi server. Coba lagi.');
     }
-
-    setError('');
-    onLogin({ id: account.id, username: account.username, name: account.name, role: account.role });
-    navigate('/');
   };
 
   return (
