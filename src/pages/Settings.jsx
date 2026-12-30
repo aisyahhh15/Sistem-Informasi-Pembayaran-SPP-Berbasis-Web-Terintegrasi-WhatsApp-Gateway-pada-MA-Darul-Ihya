@@ -29,7 +29,7 @@ export default function Settings() {
     const password = formData.get('password')?.toString() || '';
     const name = formData.get('name')?.toString().trim() || '';
     const email = formData.get('email')?.toString().trim() || '';
-    if (username.length < 3) { setAdminError('Username Admin minimal 3 karakter.'); return; }
+    if (username.length < 3) { setAdminError('Username Bendahara minimal 3 karakter.'); return; }
     if (password && password.length < 8) { setAdminError('Kata sandi baru minimal 8 karakter.'); return; }
     if (accounts.some((account) => account.username.toLocaleLowerCase('id-ID') === username.toLocaleLowerCase('id-ID') && account.role !== 'admin')) { setAdminError('Username sudah digunakan akun lain.'); return; }
     if (!name || !email) { setAdminError('Nama bendahara dan email wajib diisi.'); return; }
@@ -43,7 +43,7 @@ export default function Settings() {
       });
       form.elements.password.value = '';
       setAdminError('');
-      const msg = 'Profil dan akun Admin berhasil disimpan ke database.';
+      const msg = 'Profil dan akun Bendahara berhasil disimpan ke database.';
       setFeedback(msg);
       toast.success(msg);
     } catch (cause) { setAdminError(cause.message); toast.error(cause.message); }
@@ -95,23 +95,23 @@ export default function Settings() {
     <PageHeader title="Pengaturan & Kelola Akun" description="Kelola profil aplikasi dan akun server Bendahara/Tata Usaha." />
     <Feedback message={feedback} />
     <section className="content-card settings-card settings-account-card">
-      <div className="payment-card-heading"><KeyRound size={19} color="var(--primary-600)" /><div><h3>Profil dan Akun Admin</h3><p>Akun utama memiliki akses pengelolaan sistem dan akun Tata Usaha.</p></div></div>
+      <div className="payment-card-heading"><KeyRound size={19} color="var(--primary-600)" /><div><h3>Profil dan Akun Bendahara</h3><p>Akun utama memiliki akses pengelolaan sistem dan akun Tata Usaha.</p></div></div>
       <form className="settings-form" key={`${adminAccount?.id || ''}-${adminProfile.name}-${adminProfile.email}`} onSubmit={handleSubmit}>
         <div className="settings-profile-grid">
           <div className="field"><label htmlFor="settings-name">Nama bendahara</label><input id="settings-name" name="name" type="text" defaultValue={adminProfile.name} required /></div>
-          <div className="field"><label htmlFor="settings-email">Email Admin</label><input id="settings-email" name="email" type="email" defaultValue={adminProfile.email} required /></div>
+          <div className="field"><label htmlFor="settings-email">Email Bendahara</label><input id="settings-email" name="email" type="email" defaultValue={adminProfile.email} required /></div>
         </div>
         <div className="settings-profile-grid">
-          <div className="field"><label htmlFor="settings-username">Username Admin</label><input id="settings-username" name="username" type="text" minLength="3" defaultValue={adminAccount?.username || ''} required /></div>
-          <div className="field"><label htmlFor="settings-password">Kata sandi baru Admin</label><input id="settings-password" name="password" type="password" minLength="8" placeholder="Kosongkan untuk mempertahankan saat ini" /><span className="field-help">Minimal 8 karakter jika diubah.</span></div>
+          <div className="field"><label htmlFor="settings-username">Username Bendahara</label><input id="settings-username" name="username" type="text" minLength="3" defaultValue={adminAccount?.username || ''} required /></div>
+          <div className="field"><label htmlFor="settings-password">Kata sandi baru Bendahara</label><input id="settings-password" name="password" type="password" minLength="8" placeholder="Kosongkan untuk mempertahankan saat ini" /><span className="field-help">Minimal 8 karakter jika diubah.</span></div>
         </div>
         <Feedback message={adminError} tone="error" />
-        <button className="button button-primary" type="submit">Simpan Profil Admin</button>
+        <button className="button button-primary" type="submit">Simpan Profil Bendahara</button>
       </form>
     </section>
 
     <section className="content-card settings-card tu-account-card">
-      <div className="payment-card-heading"><Users size={19} color="var(--primary-600)" /><div><h3>Akun Tata Usaha</h3><p>TU dapat membuka tugas administrasi harian, tanpa menu konfigurasi Admin.</p></div><span className="account-count-badge">{tuAccounts.length} akun</span></div>
+      <div className="payment-card-heading"><Users size={19} color="var(--primary-600)" /><div><h3>Akun Tata Usaha</h3><p>TU dapat membuka tugas administrasi harian, tanpa menu konfigurasi Bendahara.</p></div><span className="account-count-badge">{tuAccounts.length} akun</span></div>
       <form className="tu-account-form" onSubmit={handleAccountSubmit}>
         <div className="tu-account-form-title"><UserPlus size={16} /><strong>{editingId ? 'Edit akun Tata Usaha' : 'Buat akun Tata Usaha'}</strong></div>
         <div className="tu-account-fields">
