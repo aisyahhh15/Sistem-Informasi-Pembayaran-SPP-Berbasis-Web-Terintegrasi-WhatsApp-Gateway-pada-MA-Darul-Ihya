@@ -31,6 +31,7 @@ export default function Login({ onLogin }) {
   const [resetUsername, setResetUsername] = useState('');
   const [resetOtp, setResetOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [showResetPassword, setShowResetPassword] = useState(false);
   const [resetMessage, setResetMessage] = useState('');
   const [resetError, setResetError] = useState('');
   const [resetBusy, setResetBusy] = useState(false);
@@ -79,6 +80,7 @@ export default function Login({ onLogin }) {
     setResetUsername('');
     setResetOtp('');
     setNewPassword('');
+    setShowResetPassword(false);
     setResetStep('request');
     setResetMessage('');
     setResetError('');
@@ -245,7 +247,18 @@ export default function Login({ onLogin }) {
                     <label htmlFor="reset-otp">Kode OTP 6 digit</label>
                     <input id="reset-otp" inputMode="numeric" autoComplete="one-time-code" value={resetOtp} onChange={(event) => setResetOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} required minLength={6} maxLength={6} placeholder="Masukkan OTP" />
                     <label htmlFor="reset-new-password">Kata sandi baru</label>
-                    <input id="reset-new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required minLength={8} maxLength={1024} placeholder="Minimal 8 karakter" />
+                    <div className="login-reset-password-wrap">
+                      <input id="reset-new-password" type={showResetPassword ? 'text' : 'password'} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required minLength={8} maxLength={1024} placeholder="Minimal 8 karakter" />
+                      <button
+                        aria-label={showResetPassword ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
+                        aria-pressed={showResetPassword}
+                        className="login-password-toggle"
+                        onClick={() => setShowResetPassword((visible) => !visible)}
+                        type="button"
+                      >
+                        {showResetPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                      </button>
+                    </div>
                     {resetError && <Feedback message={resetError} tone="error" />}
                     {resetMessage && <Feedback message={resetMessage} tone="success" />}
                     <button className="login-submit-btn" type="submit" disabled={resetBusy || resetOtp.length !== 6 || newPassword.length < 8}>{resetBusy ? 'Memverifikasi...' : 'Ubah kata sandi'}</button>
