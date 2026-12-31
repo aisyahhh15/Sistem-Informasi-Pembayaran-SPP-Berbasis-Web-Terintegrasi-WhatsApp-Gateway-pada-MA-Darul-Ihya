@@ -5,6 +5,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Feedback from '../components/ui/Feedback';
 import { useToast } from '../components/ui/ToastProvider';
 import { useData } from '../app/DataProvider';
+import './Settings.css';
 
 const emptyAccount = { name: '', username: '', password: '' };
 
