@@ -47,8 +47,7 @@ export function DataProvider({ children }) {
     finally { setLoading(false); }
   };
   const refreshAdminData = async () => {
-    const [settings, userData] = await Promise.all([apiRequest('/settings'), listAll('/users')]);
-    setAdminProfile({ ...emptyProfile, ...settings });
+    const userData = await listAll('/users');
     setAccounts(userData.map((account) => ({ ...account, name: account.displayName })));
   };
   const refreshWhatsAppMessages = useCallback(async () => {
