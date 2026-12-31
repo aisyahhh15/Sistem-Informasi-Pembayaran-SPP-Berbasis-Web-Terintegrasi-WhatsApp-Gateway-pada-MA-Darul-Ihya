@@ -1,0 +1,27 @@
+.settings-password-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.settings-password-wrap input {
+  flex: 1;
+  min-width: 0;
+}
+.settings-password-toggle {
+  flex: 0 0 42px;
+  width: 42px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border, #d8e0da);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--primary-700, #14532d);
+  cursor: pointer;
+}
+.settings-password-toggle:focus-visible {
+  outline: 3px solid rgba(22, 101, 52, .2);
+  outline-offset: 2px;
+}
