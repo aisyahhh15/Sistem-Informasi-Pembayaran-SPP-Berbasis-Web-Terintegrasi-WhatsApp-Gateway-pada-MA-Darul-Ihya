@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { KeyRound, Pencil, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Pencil, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Feedback from '../components/ui/Feedback';
@@ -19,7 +19,10 @@ export default function Settings() {
   const [accountForm, setAccountForm] = useState(emptyAccount);
   const [editingId, setEditingId] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
-  useEffect(() => { refreshAdminData().catch((cause) => setFeedback(cause.message)); }, []);
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [showTuPassword, setShowTuPassword] = useState(false);
+  const [feedbackTone, setFeedbackTone] = useState('success');
+  useEffect(() => { refreshAdminData().catch((cause) => { setFeedbackTone('error'); setFeedback(cause.message); }); }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -93,7 +96,7 @@ export default function Settings() {
 
   return <div>
     <PageHeader title="Pengaturan & Kelola Akun" description="Kelola profil aplikasi dan akun server Bendahara/Tata Usaha." />
-    <Feedback message={feedback} />
+    <Feedback message={feedback} tone={feedbackTone} />
     <section className="content-card settings-card settings-account-card">
       <div className="payment-card-heading"><KeyRound size={19} color="var(--primary-600)" /><div><h3>Profil dan Akun Bendahara</h3><p>Akun utama memiliki akses pengelolaan sistem dan akun Tata Usaha.</p></div></div>
       <form className="settings-form" key={`${adminAccount?.id || ''}-${adminProfile.name}-${adminProfile.email}`} onSubmit={handleSubmit}>
@@ -103,7 +106,7 @@ export default function Settings() {
         </div>
         <div className="settings-profile-grid">
           <div className="field"><label htmlFor="settings-username">Username Bendahara</label><input id="settings-username" name="username" type="text" minLength="3" defaultValue={adminAccount?.username || ''} required /></div>
-          <div className="field"><label htmlFor="settings-password">Kata sandi baru Bendahara</label><input id="settings-password" name="password" type="password" minLength="8" placeholder="Kosongkan untuk mempertahankan saat ini" /><span className="field-help">Minimal 8 karakter jika diubah.</span></div>
+          <div className="field"><label htmlFor="settings-password">Kata sandi baru Bendahara</label><div className="settings-password-wrap"><input id="settings-password" name="password" type={showAdminPassword ? 'text' : 'password'} minLength="8" placeholder="Kosongkan untuk mempertahankan saat ini" /><button className="settings-password-toggle" type="button" aria-label={showAdminPassword ? 'Sembunyikan kata sandi Bendahara' : 'Tampilkan kata sandi Bendahara'} aria-pressed={showAdminPassword} onClick={() => setShowAdminPassword((visible) => !visible)}>{showAdminPassword ? <EyeOff size={19} /> : <Eye size={19} />}</button></div><span className="field-help">Minimal 8 karakter jika diubah.</span></div>
         </div>
         <Feedback message={adminError} tone="error" />
         <button className="button button-primary" type="submit">Simpan Profil Bendahara</button>
@@ -117,7 +120,7 @@ export default function Settings() {
         <div className="tu-account-fields">
           <div className="field"><label htmlFor="tu-account-name">Nama petugas</label><input id="tu-account-name" autoComplete="off" value={accountForm.name} onChange={(event) => setAccountForm((current) => ({ ...current, name: event.target.value }))} placeholder="Contoh: Petugas TU 01" required /></div>
           <div className="field"><label htmlFor="tu-account-username">Username</label><input id="tu-account-username" autoComplete="off" minLength="3" value={accountForm.username} onChange={(event) => setAccountForm((current) => ({ ...current, username: event.target.value }))} placeholder="Username masuk" required /></div>
-          <div className="field"><label htmlFor="tu-account-password">{editingId ? 'Kata sandi baru (opsional)' : 'Kata sandi'}</label><input id="tu-account-password" type="password" autoComplete="new-password" minLength="8" value={accountForm.password} onChange={(event) => setAccountForm((current) => ({ ...current, password: event.target.value }))} placeholder={editingId ? 'Kosongkan untuk tetap sama' : 'Minimal 8 karakter'} required={!editingId} /></div>
+          <div className="field"><label htmlFor="tu-account-password">{editingId ? 'Kata sandi baru (opsional)' : 'Kata sandi'}</label><div className="settings-password-wrap"><input id="tu-account-password" type={showTuPassword ? 'text' : 'password'} autoComplete="new-password" minLength="8" value={accountForm.password} onChange={(event) => setAccountForm((current) => ({ ...current, password: event.target.value }))} placeholder={editingId ? 'Kosongkan untuk tetap sama' : 'Minimal 8 karakter'} required={!editingId} /><button className="settings-password-toggle" type="button" aria-label={showTuPassword ? 'Sembunyikan kata sandi TU' : 'Tampilkan kata sandi TU'} aria-pressed={showTuPassword} onClick={() => setShowTuPassword((visible) => !visible)}>{showTuPassword ? <EyeOff size={19} /> : <Eye size={19} />}</button></div></div>
         </div>
         <Feedback message={accountError} tone="error" />
         <div className="account-form-actions"><button className="button button-primary" type="submit">{editingId ? 'Simpan Perubahan' : 'Buat Akun TU'}</button>{editingId && <button className="button button-secondary" type="button" onClick={resetAccountForm}>Batal</button>}</div>
