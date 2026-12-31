@@ -48,7 +48,7 @@ export function DataProvider({ children }) {
   };
   const refreshAdminData = async () => {
     const userData = await listAll('/users');
-    setAccounts(userData.map((account) => ({ ...account, name: account.displayName })));
+    setAccounts(userData.map((account) => ({ ...account, id: Number(account.id), name: account.displayName || account.display_name || account.name || account.username || 'Pengguna', displayName: account.displayName || account.display_name || account.name || account.username || 'Pengguna', role: account.role })));
   };
   const refreshWhatsAppMessages = useCallback(async () => {
     const waMessages = await listAll('/wa-messages');
